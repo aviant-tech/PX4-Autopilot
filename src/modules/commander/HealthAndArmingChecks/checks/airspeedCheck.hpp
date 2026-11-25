@@ -37,6 +37,7 @@
 
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/airspeed_validated.h>
+#include <uORB/topics/vehicle_land_detected.h>
 
 class AirspeedChecks : public HealthAndArmingCheckBase
 {
@@ -48,6 +49,7 @@ public:
 
 private:
 	uORB::Subscription _airspeed_validated_sub{ORB_ID(airspeed_validated)};
+	uORB::SubscriptionData<vehicle_land_detected_s> _land_detected_sub{ORB_ID(vehicle_land_detected)};
 
 	const param_t _param_fw_airspd_max_handle;
 
