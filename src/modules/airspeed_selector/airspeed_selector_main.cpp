@@ -186,7 +186,10 @@ private:
 		(ParamInt<px4::params::ASPD_FS_T_START>) _checks_clear_delay, /**<  delay to declare airspeed valid again */
 
 		(ParamFloat<px4::params::FW_AIRSPD_STALL>) _param_fw_airspd_stall,
-		(ParamFloat<px4::params::ASPD_WERR_THR>) _param_wind_sigma_max_synth_tas
+		(ParamFloat<px4::params::ASPD_WERR_THR>) _param_wind_sigma_max_synth_tas,
+		(ParamFloat<px4::params::ASPD_LIFT_K0>) _param_aspd_lift_k0,
+		(ParamFloat<px4::params::ASPD_LIFT_K1>) _param_aspd_lift_k1,
+		(ParamFloat<px4::params::ASPD_LIFT_THR>) _param_aspd_lift_thr
 	)
 
 	void 		init(); 	/**< initialization of the airspeed validator instances */
@@ -357,6 +360,7 @@ AirspeedModule::Run()
 		input_data.mag_test_ratio = _estimator_status.mag_test_ratio;
 		input_data.in_hover = !_vehicle_land_detected.landed && !_vehicle_status.in_transition_mode
 				      && _vehicle_status.vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING;
+		input_data.is_tailsitter = _vehicle_status.is_vtol_tailsitter;
 
 		// iterate through all airspeed sensors, poll new data from them and update their validators
 		for (int i = 0; i < _number_of_airspeed_sensors; i++) {
@@ -471,6 +475,8 @@ void AirspeedModule::update_params()
 		_airspeed_validator[i].set_checks_fail_delay(_checks_fail_delay.get());
 		_airspeed_validator[i].set_checks_clear_delay(_checks_clear_delay.get());
 		_airspeed_validator[i].set_airspeed_stall(_param_fw_airspd_stall.get());
+		_airspeed_validator[i].set_lift_check(_param_aspd_lift_k0.get(), _param_aspd_lift_k1.get(),
+						      _param_aspd_lift_thr.get());
 
 		_airspeed_validator[i].set_enable_data_stuck_check(_param_airspeed_checks_on.get() &
 				CheckTypeBits::CHECK_TYPE_DATA_STUCK_BIT);
@@ -549,6 +555,7 @@ void AirspeedModule::update_wind_estimator_sideslip()
 	_wind_estimate_sideslip.tas_scale_raw = NAN;
 	_wind_estimate_sideslip.tas_scale_raw_var = NAN;
 	_wind_estimate_sideslip.tas_scale_validated = NAN;
+	_wind_estimate_sideslip.lift_airspeed = NAN;
 	_wind_estimate_sideslip.source = airspeed_wind_s::SOURCE_AS_BETA_ONLY;
 }
 

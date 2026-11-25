@@ -39,6 +39,8 @@
 #pragma once
 
 #include <airspeed/airspeed.h>
+#include <lib/atmosphere/atmosphere.h>
+#include <lib/geo/geo.h>
 #include <lib/wind_estimator/WindEstimator.hpp>
 #include <uORB/topics/airspeed_wind.h>
 
@@ -67,6 +69,7 @@ struct airspeed_validator_update_data {
 	float mag_test_ratio;
 	bool in_fixed_wing_flight;
 	bool in_hover;
+	bool is_tailsitter;
 };
 
 class AirspeedValidator
@@ -119,6 +122,7 @@ public:
 	void set_enable_data_stuck_check(bool enable) { _data_stuck_check_enabled = enable; }
 	void set_enable_innovation_check(bool enable) { _innovation_check_enabled = enable; }
 	void set_enable_load_factor_check(bool enable) { _load_factor_check_enabled = enable; }
+	void set_lift_check(float k0, float k1, float mismatch_max) { _lift_k0 = k0; _lift_k1 = k1; _lift_mismatch_max = mismatch_max; }
 
 private:
 
@@ -165,6 +169,24 @@ private:
 	// states of load factor check
 	bool _load_factor_check_failed{false}; ///< load_factor check has detected failure
 	float _airspeed_stall{8.0f}; ///< stall speed of aircraft used for load factor check
+	// lift check: the airspeed must not be much higher than the wing's lift needs
+	static constexpr float LIFT_COEFFICIENT_MIN_FRACTION{0.3f};	///< floor of the lift coefficient as a fraction of ASPD_LIFT_K0
+	static constexpr float LIFT_FILTER_TIME{3.f};		///< low-pass time constant of the mismatch (s)
+	static constexpr uint64_t LIFT_SETTLE_TIME{5_s};	///< time after the start of fixed-wing flight before the check runs
+	static constexpr float LIFT_ROLL_MAX{math::radians(30.f)};	///< no lift check in steeper turns
+	static constexpr float LIFT_PITCH_MAX{math::radians(20.f)};	///< no lift check in steeper climbs or dives
+	static constexpr float LIFT_LOAD_FACTOR_MIN{0.3f};	///< no lift check below this load factor (g)
+	static constexpr float LIFT_FILTER_DT_MAX{0.2f};		///< longest filter step, the filter holds while the check pauses (s)
+	static constexpr float LIFT_AIRSPEED_MIN{5.f};		///< lower bound of the airspeed used in the angle of attack (m/s)
+	float _lift_k0{0.f};					///< normal acceleration over dynamic pressure at zero angle of attack, 0 disables (m^2/kg)
+	float _lift_k1{0.f};					///< normal acceleration over dynamic pressure per rad of angle of attack (m^2/kg/rad)
+	float _lift_mismatch_max{6.f};				///< airspeed above the lift airspeed that fails the check (m/s)
+	float _lift_airspeed{NAN};				///< airspeed the wing's lift needs (CAS, m/s)
+	float _lift_mismatch{0.f};				///< low-passed airspeed minus lift airspeed (m/s)
+	uint64_t _time_fixed_wing_start{0};			///< start of the current fixed-wing flight (uSec)
+	uint64_t _time_last_lift_check{0};			///< last time the lift check ran (uSec)
+	bool _lift_check_failed{false};
+
 	float	_load_factor_ratio{0.5f};	///< ratio of maximum load factor predicted by stall speed to measured load factor
 
 	// states of airspeed valid declaration
@@ -194,6 +216,8 @@ private:
 	void check_airspeed_innovation(uint64_t timestamp, float estimator_status_vel_test_ratio,
 				       float estimator_status_mag_test_ratio, const matrix::Vector3f &vI, bool lpos_valid);
 	void check_load_factor(float accel_z);
+	void check_lift(uint64_t timestamp, bool is_tailsitter, float accel_z, const matrix::Quatf &q_att,
+			const matrix::Vector3f &vI);
 	void update_airspeed_valid_status(const uint64_t timestamp);
 	void reset();
 	void reset_CAS_scale_check();
