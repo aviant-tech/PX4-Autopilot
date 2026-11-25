@@ -217,7 +217,7 @@ PARAM_DEFINE_INT32(FD_ACT_MOT_TOUT, 100);
  * Multicopter altitude loss trigger threshold
  *
  * Maximum multirotor altitude loss before FailureDetector triggers.
- * Note: Uses lookahead with FD_MR_AL_LA_T
+ * Note: Uses lookahead with FD_MR_ALOS_LA_T
  * Set to 0 to disable.
  *
  * @min 0
