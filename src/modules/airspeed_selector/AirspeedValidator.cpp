@@ -61,6 +61,15 @@ AirspeedValidator::update_airspeed_validator(const airspeed_validator_update_dat
 	check_airspeed_innovation(input_data.timestamp, input_data.vel_test_ratio, input_data.mag_test_ratio,
 				  input_data.ground_velocity, input_data.lpos_valid);
 	update_airspeed_valid_status(input_data.timestamp);
+
+	// a pitot sealed on the ground reads higher the higher the vehicle climbs in hover
+	if (!input_data.in_hover || _TAS < HOVER_AIRSPEED_MAX
+	    || matrix::Vector2f(input_data.ground_velocity).norm() > HOVER_GROUNDSPEED_MAX) {
+		_time_hover_airspeed_ok = input_data.timestamp;
+
+	} else if (input_data.timestamp - _time_hover_airspeed_ok > HOVER_CHECK_TIME) {
+		reset_airspeed_to_invalid(input_data.timestamp);
+	}
 }
 
 void

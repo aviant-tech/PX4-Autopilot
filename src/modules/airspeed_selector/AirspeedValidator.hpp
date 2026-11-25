@@ -66,6 +66,7 @@ struct airspeed_validator_update_data {
 	float vel_test_ratio;
 	float mag_test_ratio;
 	bool in_fixed_wing_flight;
+	bool in_hover;
 };
 
 class AirspeedValidator
@@ -154,6 +155,12 @@ private:
 	float		_aspd_innov_integ_state{0.0f};	///< integral of excess normalised airspeed innovation (sec)
 	static constexpr uint64_t TAS_INNOV_FAIL_DELAY{1_s};	///< time required for innovation levels to pass or fail (usec)
 	uint64_t	_time_wind_estimator_initialized{0};		///< time last time wind estimator was initialized (uSec)
+
+	// hover check
+	static constexpr float HOVER_AIRSPEED_MAX{22.f};	///< airspeed above any real hover wind (m/s)
+	static constexpr float HOVER_GROUNDSPEED_MAX{3.f};	///< groundspeed below which the vehicle hovers (m/s)
+	static constexpr uint64_t HOVER_CHECK_TIME{2_s};	///< time the airspeed must stay too high in hover
+	uint64_t _time_hover_airspeed_ok{0};			///< last time the airspeed was plausible for hover (uSec)
 
 	// states of load factor check
 	bool _load_factor_check_failed{false}; ///< load_factor check has detected failure
