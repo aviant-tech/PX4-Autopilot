@@ -632,8 +632,12 @@ void AirspeedModule::select_airspeed_and_publish()
 
 		} else if (_prev_airspeed_index > 0) {
 			mavlink_log_critical(&_mavlink_log_pub, "Airspeed sensor failure detected. Return to launch (RTL) is advised.\t");
-			events::send(events::ID("airspeed_selector_sensor_failure"), events::Log::Critical,
-				     "Airspeed sensor failure detected. Return to launch (RTL) is advised");
+			/* EVENT
+			 * @description Failed checks: {1} (bits: 1 data stuck, 2 innovation, 4 load factor, 8 lift, 16 too high in hover, 0 no data).
+			 */
+			events::send<uint8_t>(events::ID("airspeed_selector_sensor_failure"), events::Log::Critical,
+					      "Airspeed sensor failure detected. Return to launch (RTL) is advised",
+					      _airspeed_validator[_prev_airspeed_index - 1].get_failed_checks());
 
 		} else if (_prev_airspeed_index == 0 && _valid_airspeed_index == -1) {
 			mavlink_log_info(&_mavlink_log_pub, "Airspeed estimation invalid\t");

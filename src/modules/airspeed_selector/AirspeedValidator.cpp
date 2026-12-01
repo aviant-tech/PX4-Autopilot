@@ -70,6 +70,7 @@ AirspeedValidator::update_airspeed_validator(const airspeed_validator_update_dat
 		_time_hover_airspeed_ok = input_data.timestamp;
 
 	} else if (input_data.timestamp - _time_hover_airspeed_ok > HOVER_CHECK_TIME) {
+		_hover_check_failed = true;
 		reset_airspeed_to_invalid(input_data.timestamp);
 	}
 }
