@@ -459,6 +459,7 @@ hrt_call_invoke()
 				//PX4_INFO("call deadline set to %lu now=%lu", call->deadline,  now);
 			}
 
+			sq_rem(&call->link, &callout_queue);
 			hrt_call_enter(call);
 		}
 	}
