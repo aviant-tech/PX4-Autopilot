@@ -186,7 +186,10 @@ private:
 		(ParamInt<px4::params::ASPD_FS_T_START>) _checks_clear_delay, /**<  delay to declare airspeed valid again */
 
 		(ParamFloat<px4::params::FW_AIRSPD_STALL>) _param_fw_airspd_stall,
-		(ParamFloat<px4::params::ASPD_WERR_THR>) _param_wind_sigma_max_synth_tas
+		(ParamFloat<px4::params::ASPD_WERR_THR>) _param_wind_sigma_max_synth_tas,
+		(ParamFloat<px4::params::ASPD_LIFT_K0>) _param_aspd_lift_k0,
+		(ParamFloat<px4::params::ASPD_LIFT_K1>) _param_aspd_lift_k1,
+		(ParamFloat<px4::params::ASPD_LIFT_THR>) _param_aspd_lift_thr
 	)
 
 	void 		init(); 	/**< initialization of the airspeed validator instances */
@@ -355,6 +358,9 @@ AirspeedModule::Run()
 		input_data.accel_z = _accel.xyz[2];
 		input_data.vel_test_ratio = _estimator_status.vel_test_ratio;
 		input_data.mag_test_ratio = _estimator_status.mag_test_ratio;
+		input_data.in_hover = !_vehicle_land_detected.landed && !_vehicle_status.in_transition_mode
+				      && _vehicle_status.vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING;
+		input_data.is_tailsitter = _vehicle_status.is_vtol_tailsitter;
 
 		// iterate through all airspeed sensors, poll new data from them and update their validators
 		for (int i = 0; i < _number_of_airspeed_sensors; i++) {
@@ -469,6 +475,8 @@ void AirspeedModule::update_params()
 		_airspeed_validator[i].set_checks_fail_delay(_checks_fail_delay.get());
 		_airspeed_validator[i].set_checks_clear_delay(_checks_clear_delay.get());
 		_airspeed_validator[i].set_airspeed_stall(_param_fw_airspd_stall.get());
+		_airspeed_validator[i].set_lift_check(_param_aspd_lift_k0.get(), _param_aspd_lift_k1.get(),
+						      _param_aspd_lift_thr.get());
 
 		_airspeed_validator[i].set_enable_data_stuck_check(_param_airspeed_checks_on.get() &
 				CheckTypeBits::CHECK_TYPE_DATA_STUCK_BIT);
@@ -547,6 +555,7 @@ void AirspeedModule::update_wind_estimator_sideslip()
 	_wind_estimate_sideslip.tas_scale_raw = NAN;
 	_wind_estimate_sideslip.tas_scale_raw_var = NAN;
 	_wind_estimate_sideslip.tas_scale_validated = NAN;
+	_wind_estimate_sideslip.lift_airspeed = NAN;
 	_wind_estimate_sideslip.source = airspeed_wind_s::SOURCE_AS_BETA_ONLY;
 }
 
@@ -623,8 +632,12 @@ void AirspeedModule::select_airspeed_and_publish()
 
 		} else if (_prev_airspeed_index > 0) {
 			mavlink_log_critical(&_mavlink_log_pub, "Airspeed sensor failure detected. Return to launch (RTL) is advised.\t");
-			events::send(events::ID("airspeed_selector_sensor_failure"), events::Log::Critical,
-				     "Airspeed sensor failure detected. Return to launch (RTL) is advised");
+			/* EVENT
+			 * @description Failed checks: {1} (bits: 1 data stuck, 2 innovation, 4 load factor, 8 lift, 16 too high in hover, 0 no data).
+			 */
+			events::send<uint8_t>(events::ID("airspeed_selector_sensor_failure"), events::Log::Critical,
+					      "Airspeed sensor failure detected. Return to launch (RTL) is advised",
+					      _airspeed_validator[_prev_airspeed_index - 1].get_failed_checks());
 
 		} else if (_prev_airspeed_index == 0 && _valid_airspeed_index == -1) {
 			mavlink_log_info(&_mavlink_log_pub, "Airspeed estimation invalid\t");

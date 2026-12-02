@@ -54,6 +54,15 @@ void AirspeedChecks::checkAndReport(const Context &context, Report &reporter)
 
 		reporter.setIsPresent(health_component_t::differential_pressure);
 
+		// once the airspeed selector fails the sensor, it stays failed until the end of the flight.
+		// Only act in fixed-wing flight and in the front transition, where the airspeed is used.
+		// In hover the mission (and a winch delivery) goes on, and the next front transition acts.
+		_land_detected_sub.update();
+		const bool airspeed_used = context.status().vehicle_type == vehicle_status_s::VEHICLE_TYPE_FIXED_WING
+					   || context.status().in_transition_to_fw;
+		reporter.failsafeFlags().airspeed_invalid = context.isArmed() && !_land_detected_sub.get().landed
+				&& airspeed_used && airspeed_validated.selected_airspeed_index <= 0;
+
 		// Maximally allow the airspeed reading to be at FW_AIRSPD_MAX when arming. This is to catch very badly calibrated
 		// airspeed sensors, but also high wind conditions that prevent a forward flight of the vehicle.
 		float arming_max_airspeed_allowed = 20.f;

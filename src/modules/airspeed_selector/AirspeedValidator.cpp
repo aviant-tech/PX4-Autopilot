@@ -58,9 +58,21 @@ AirspeedValidator::update_airspeed_validator(const airspeed_validator_update_dat
 	update_in_fixed_wing_flight(input_data.in_fixed_wing_flight);
 	check_airspeed_data_stuck(input_data.timestamp);
 	check_load_factor(input_data.accel_z);
+	check_lift(input_data.timestamp, input_data.is_tailsitter, input_data.accel_z, input_data.q_att,
+		   input_data.ground_velocity);
 	check_airspeed_innovation(input_data.timestamp, input_data.vel_test_ratio, input_data.mag_test_ratio,
 				  input_data.ground_velocity, input_data.lpos_valid);
 	update_airspeed_valid_status(input_data.timestamp);
+
+	// a pitot sealed on the ground reads higher the higher the vehicle climbs in hover
+	if (!input_data.in_hover || _TAS < HOVER_AIRSPEED_MAX
+	    || matrix::Vector2f(input_data.ground_velocity).norm() > HOVER_GROUNDSPEED_MAX) {
+		_time_hover_airspeed_ok = input_data.timestamp;
+
+	} else if (input_data.timestamp - _time_hover_airspeed_ok > HOVER_CHECK_TIME) {
+		_hover_check_failed = true;
+		reset_airspeed_to_invalid(input_data.timestamp);
+	}
 }
 
 void
@@ -105,6 +117,7 @@ AirspeedValidator::get_wind_estimator_states(uint64_t timestamp)
 	wind_est.tas_scale_raw = _wind_estimator.get_tas_scale();
 	wind_est.tas_scale_raw_var = _wind_estimator.get_tas_scale_var();
 	wind_est.tas_scale_validated = _CAS_scale_validated;
+	wind_est.lift_airspeed = _lift_airspeed;
 	return wind_est;
 }
 
@@ -286,15 +299,51 @@ AirspeedValidator::check_load_factor(float accel_z)
 
 
 void
+AirspeedValidator::check_lift(uint64_t timestamp, bool is_tailsitter, float accel_z, const matrix::Quatf &q_att,
+			      const matrix::Vector3f &vI)
+{
+	// A pitot blocked by ice can read too high. In fixed-wing flight the lift gives an airspeed that does not use the pitot:
+	// load factor = dynamic pressure * (ASPD_LIFT_K0 + ASPD_LIFT_K1 * angle of attack)
+	// Not for tailsitters, their lift is not along the body z axis in fixed-wing flight.
+	if (_lift_k0 <= 0.f || is_tailsitter || !_in_fixed_wing_flight) {
+		_time_fixed_wing_start = timestamp;
+		_lift_airspeed = NAN;
+		_lift_mismatch = 0.f;
+		_lift_check_failed = false;
+		return;
+	}
+
+	const matrix::Eulerf euler(q_att);
+	const float load = -accel_z;
+
+	if (timestamp - _time_fixed_wing_start < LIFT_SETTLE_TIME || fabsf(euler.phi()) > LIFT_ROLL_MAX
+	    || fabsf(euler.theta()) > LIFT_PITCH_MAX || load < LIFT_LOAD_FACTOR_MIN * CONSTANTS_ONE_G) {
+		return;
+	}
+
+	// angle of attack from pitch and climb rate, assuming no sideslip and no vertical wind
+	const float airspeed = fmaxf(PX4_ISFINITE(_lift_airspeed) ? _lift_airspeed : _CAS, LIFT_AIRSPEED_MIN);
+	const float angle_of_attack = (sinf(euler.theta()) + vI(2) / airspeed) / (cosf(euler.theta()) * cosf(euler.phi()));
+	const float lift_coefficient = fmaxf(_lift_k0 + _lift_k1 * angle_of_attack, LIFT_COEFFICIENT_MIN_FRACTION * _lift_k0);
+	_lift_airspeed = sqrtf(2.f * load / (atmosphere::kAirDensitySeaLevelStandardAtmos * lift_coefficient));
+
+	const float mismatch = _CAS - _lift_airspeed;
+	const float dt = math::min(1e-6f * (timestamp - _time_last_lift_check), LIFT_FILTER_DT_MAX);
+	_time_last_lift_check = timestamp;
+	_lift_mismatch += dt / (LIFT_FILTER_TIME + dt) * (mismatch - _lift_mismatch);
+	_lift_check_failed = _lift_mismatch > _lift_mismatch_max;
+}
+
+void
 AirspeedValidator::update_airspeed_valid_status(const uint64_t timestamp)
 {
-	if (_data_stuck_test_failed || _innovations_check_failed || _load_factor_check_failed) {
-		// at least one check (data stuck, innovation or load factor) failed, so record timestamp
+	if (_data_stuck_test_failed || _innovations_check_failed || _load_factor_check_failed || _lift_check_failed) {
+		// at least one check (data stuck, innovation, load factor or lift) failed, so record timestamp
 		_time_checks_failed = timestamp;
 
 	} else if (! _data_stuck_test_failed && !_innovations_check_failed
-		   && !_load_factor_check_failed) {
-		// all checks(data stuck, innovation and load factor) must pass to declare airspeed good
+		   && !_load_factor_check_failed && !_lift_check_failed) {
+		// all checks (data stuck, innovation, load factor and lift) must pass to declare airspeed good
 		_time_checks_passed = timestamp;
 	}
 
