@@ -249,7 +249,7 @@ PARAM_DEFINE_FLOAT(FD_MR_ALOS_LA_T, 1.0);
  * NOTE: The fall trigger is a backup for the altitude loss trigger. It has no
  * altitude loss requirement and only runs when the altitude loss trigger is
  * inactive: no altitude setpoint, an invalid height estimate, or
- * FD_MR_ALOS_LIM set to 0.
+ * FD_MR_ALOS_LIM set to 0. Below FD_MR_FALL_ALT it always runs.
  * Set to 0 to disable
  *
  * @min 0
@@ -274,3 +274,24 @@ PARAM_DEFINE_FLOAT(FD_MR_FALL_VZ, 0);
  *
  */
 PARAM_DEFINE_FLOAT(FD_MR_FALL_TTRI, 0.3);
+
+/**
+ * Multicopter fall detector height
+ *
+ * Below this height the fall trigger (FD_MR_FALL_VZ) always runs, also when
+ * the altitude loss trigger is active. This makes sure a fall close to the
+ * ground is detected early enough, for example to open a parachute.
+ * The vehicle counts as below it when the height above the local origin
+ * or the valid distance to the ground is below this value. Without a valid
+ * distance to the ground, the height is relative to the local origin, not
+ * to the terrain below.
+ * Set to 0 to disable.
+ *
+ * @unit m
+ * @min 0
+ * @max 200
+ * @decimal 1
+ * @reboot_required true
+ * @group Failure Detector
+ */
+PARAM_DEFINE_FLOAT(FD_MR_FALL_ALT, 60);

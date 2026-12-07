@@ -178,6 +178,7 @@ private:
 		(ParamFloat<px4::params::FD_MR_ALOS_LIM>) _param_fd_mr_alos_lim,
 		(ParamFloat<px4::params::FD_MR_ALOS_LA_T>) _param_fd_mr_alos_la_t,
 		(ParamFloat<px4::params::FD_MR_FALL_VZ>) _param_fd_mr_fall_vz,
-		(ParamFloat<px4::params::FD_MR_FALL_TTRI>) _param_fd_mr_fall_ttri
+		(ParamFloat<px4::params::FD_MR_FALL_TTRI>) _param_fd_mr_fall_ttri,
+		(ParamFloat<px4::params::FD_MR_FALL_ALT>) _param_fd_mr_fall_alt
 	)
 };

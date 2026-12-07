@@ -192,8 +192,13 @@ bool FailureDetector::update(const vehicle_status_s &vehicle_status, const vehic
 							  && PX4_ISFINITE(position_sp.z)
 							  && position.z_valid;
 
+			const float fall_alt = _param_fd_mr_fall_alt.get();
+			const bool below_fall_alt = fall_alt > FLT_EPSILON
+						    && (-position.z < fall_alt
+							|| (position.dist_bottom_valid && position.dist_bottom < fall_alt));
+
 			const bool fall_check_active = _param_fd_mr_fall_vz.get() > FLT_EPSILON
-						       && !altloss_check_active
+						       && (!altloss_check_active || below_fall_alt)
 						       && position.v_z_valid;
 
 			if (altloss_check_active) {
