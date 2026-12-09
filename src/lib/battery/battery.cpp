@@ -96,6 +96,9 @@ Battery::Battery(int index, ModuleParams *parent, const int sample_interval_us, 
 	snprintf(param_name, sizeof(param_name), "BAT%d_Q_MAXACT", _index);
 	_param_handles.q_maxact = param_find(param_name);
 
+	snprintf(param_name, sizeof(param_name), "BAT%d_VMIN_DYNACT", _index);
+	_param_handles.vmin_dynact = param_find(param_name);
+
 	_param_handles.low_thr = param_find("BAT_LOW_THR");
 	_param_handles.crit_thr = param_find("BAT_CRIT_THR");
 	_param_handles.emergen_thr = param_find("BAT_EMERGEN_THR");
@@ -320,11 +323,12 @@ void Battery::computeDynamicActuator()
 	// Check if the battery is full, based on voltage alone,
 	// and latch the status if it is.
 	if (!_battery_was_full) {
-		float min_voltage = _params.n_cells * _params.v_charged * 0.97f;  // Hard code 3% acceptance range
-		float max_voltage = _params.n_cells * _params.v_charged * 1.2f;   // Sanity check
-		float voltage = _voltage_filter_v.getState();
+		const float max_voltage = _params.n_cells * _params.v_charged * 1.2f;   // Sanity check
+		const float voltage = _voltage_filter_v.getState();
 
-		if (voltage < max_voltage && voltage > min_voltage) { _battery_was_full = true; }
+		if (_vmin_dynact_valid && voltage < max_voltage && voltage > _params.n_cells * _params.vmin_dynact) {
+			_battery_was_full = true;
+		}
 	}
 
 	switch (_params.dynact) {
@@ -405,12 +409,21 @@ void Battery::updateParams()
 	param_get(_param_handles.source, &_params.source);
 	param_get(_param_handles.dynact, &_params.dynact);
 	param_get(_param_handles.q_maxact, &_params.q_maxact);
+	param_get(_param_handles.vmin_dynact, &_params.vmin_dynact);
 	param_get(_param_handles.low_thr, &_params.low_thr);
 	param_get(_param_handles.crit_thr, &_params.crit_thr);
 	param_get(_param_handles.emergen_thr, &_params.emergen_thr);
 	param_get(_param_handles.bat_avrg_current, &_params.bat_avrg_current);
 
 	ModuleParams::updateParams();
+
+	_vmin_dynact_valid = _params.vmin_dynact > _params.v_empty
+			     && _params.vmin_dynact < _params.v_charged * 1.2f;
+
+	if (_params.dynact == 1 && !_vmin_dynact_valid) {
+		PX4_WARN("BAT%d_VMIN_DYNACT %.3f V/cell invalid, battery never counts as full",
+			 _index, (double)_params.vmin_dynact);
+	}
 
 	_first_parameter_update = false;
 }

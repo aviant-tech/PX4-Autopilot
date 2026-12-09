@@ -154,7 +154,8 @@ void BatteryChecks::checkAndReport(const Context &context, Report &reporter)
 				/* EVENT
 				 * @description
 				 * <profile name="dev">
-				 * Dynalim settings for this battery can be configured using BAT{1}_DYNACT parameter
+				 * Dynalim settings for this battery can be configured using BAT{1}_DYNACT parameter.
+				 * The voltage counted as a fully charged battery is set by BAT{1}_VMIN_DYNACT.
 				 * </profile>
 				 */
 				reporter.armingCheckFailure<uint8_t>(NavModes::All, health_component_t::battery,
