@@ -27,8 +27,11 @@ bool Thrust::start()
 {
 	parametersUpdate(true);
 
+	const uint32_t psh_mask = _param_av_thr_mot_psh.get();
+
 	for (int i = 0; i < MAX_MOTORS; i++) {
-		_vpha_lpf[i].setParameters(SCHEDULE_INTERVAL_US * 1e-6f, _param_av_thr_vpha_tau.get());
+		const float tau = (psh_mask & (1u << i)) ? _param_av_thr_psh_v_t.get() : _param_av_thr_top_v_t.get();
+		_vpha_lpf[i].setParameters(SCHEDULE_INTERVAL_US * 1e-6f, tau);
 	}
 
 	_current_error_lpf.setParameters(SCHEDULE_INTERVAL_US * 1e-6f, _param_av_thr_cur_tau.get());
