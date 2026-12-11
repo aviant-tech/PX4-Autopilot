@@ -33,6 +33,7 @@
 
 #include <gtest/gtest.h>
 
+#include "failsafe.h"
 #include "framework.h"
 #include <uORB/topics/vehicle_status.h>
 
@@ -393,4 +394,76 @@ TEST_F(FailsafeTest, user_termination)
 	updated_user_intented_mode = failsafe.update(time, state, false, false, failsafe_flags);
 	EXPECT_EQ(updated_user_intented_mode, state.user_intended_mode);
 	EXPECT_EQ(failsafe.selectedAction(), FailsafeBase::Action::Terminate);
+}
+
+/** Mission RTL from the GCS connection loss failsafe is escalated to RTL close to home (COM_MRTL_RTL_DST) */
+class MissionRtlCloseToHomeTest : public ::testing::Test
+{
+public:
+	using Action = FailsafeBase::Action;
+
+	static constexpr float rtl_dist_m = 100.f;
+	static constexpr float near_m = rtl_dist_m / 2.f;
+	static constexpr float far_m = rtl_dist_m * 2.f;
+
+	void SetUp() override
+	{
+		param_control_autosave(false);
+		float hold_delay = 0.f;
+		param_set(param_handle(px4::params::COM_FAIL_ACT_T), &hold_delay);
+		float rtl_dist = rtl_dist_m;
+		param_set(param_handle(px4::params::COM_MRTL_RTL_DST), &rtl_dist);
+		setNavDllAct(7); // Mission RTL
+
+		state.armed = true;
+		state.user_intended_mode = vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION;
+		state.vehicle_type = vehicle_status_s::VEHICLE_TYPE_FIXED_WING; // Mission RTL falls back to RTL otherwise
+	}
+
+	void setNavDllAct(int32_t value) { param_set(param_handle(px4::params::NAV_DLL_ACT), &value); }
+
+	/** Advance time and update the failsafe, returning the selected action */
+	Action step(Failsafe &failsafe, float distance_to_home_m)
+	{
+		time += 10_ms;
+		state.distance_to_home_m = distance_to_home_m;
+		state.user_intended_mode = failsafe.update(time, state, false, false, flags);
+		return failsafe.selectedAction();
+	}
+
+	failsafe_flags_s flags{};
+	FailsafeBase::State state{};
+	hrt_abstime time{5_s};
+};
+
+TEST_F(MissionRtlCloseToHomeTest, escalates_close_to_home)
+{
+	Failsafe failsafe(nullptr);
+	flags.gcs_connection_lost = true;
+
+	EXPECT_EQ(step(failsafe, far_m), Action::MissionRTL) << "far from home it should be in Mission RTL";
+	EXPECT_EQ(step(failsafe, NAN), Action::MissionRTL) << "with unknown distance it should stay in Mission RTL";
+	EXPECT_EQ(step(failsafe, near_m), Action::RTL) << "close to home it should escalate to RTL";
+	EXPECT_EQ(step(failsafe, far_m), Action::RTL) << "RTL should stay when leaving the distance";
+}
+
+TEST_F(MissionRtlCloseToHomeTest, other_nav_dll_act_not_escalated)
+{
+	setNavDllAct(1); // Hold
+	Failsafe failsafe(nullptr);
+	flags.gcs_connection_lost = true;
+
+	EXPECT_EQ(step(failsafe, near_m), Action::Hold) << "close to home it should Hold as NAV_DLL_ACT says";
+}
+
+/** A pilot who took over from Mission RTL should keep control when flying within the distance */
+TEST_F(MissionRtlCloseToHomeTest, takeover_not_escalated)
+{
+	Failsafe failsafe(nullptr);
+	flags.gcs_connection_lost = true;
+	step(failsafe, far_m);
+
+	state.user_intended_mode = vehicle_status_s::NAVIGATION_STATE_POSCTL;
+	step(failsafe, far_m);
+	EXPECT_EQ(step(failsafe, near_m), Action::Warn) << "close to home the pilot should keep control";
 }

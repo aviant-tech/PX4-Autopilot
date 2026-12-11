@@ -163,6 +163,8 @@ private:
 	bool _last_state_mode_fallback{false};
 	const int _caller_id_mission_control_lost{genCallerId()};
 	bool _last_state_mission_control_lost{false};
+	const int _caller_id_mission_rtl_dll_close_to_home{genCallerId()};
+	bool _last_state_mission_rtl_dll_close_to_home{false};
 
 	const int _caller_id_battery_warning_low{genCallerId()}; ///< battery warning caller ID's: use different ID's as they have different actions
 	bool _last_state_battery_warning_low{false};
@@ -191,7 +193,8 @@ private:
 					(ParamInt<px4::params::COM_OBL_RC_ACT>) _param_com_obl_rc_act,
 					(ParamInt<px4::params::COM_QC_ACT>) _param_com_qc_act,
 					(ParamInt<px4::params::COM_WIND_MAX_ACT>) _param_com_wind_max_act,
-					(ParamInt<px4::params::COM_FLTT_LOW_ACT>) _param_com_fltt_low_act
+					(ParamInt<px4::params::COM_FLTT_LOW_ACT>) _param_com_fltt_low_act,
+					(ParamFloat<px4::params::COM_MRTL_RTL_DST>) _param_com_mrtl_rtl_dst
 				       );
 
 };

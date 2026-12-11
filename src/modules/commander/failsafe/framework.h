@@ -37,6 +37,7 @@
 #include <drivers/drv_hrt.h>
 #include <px4_platform_common/module_params.h>
 
+#include <cmath>
 #include <cstddef>
 
 using namespace time_literals;
@@ -132,6 +133,7 @@ public:
 		uint8_t vehicle_type;
 		bool vtol_in_transition_mode{false};
 		bool mission_finished{false};
+		float distance_to_home_m{NAN}; ///< horizontal distance to home, NAN if unknown
 	};
 
 	FailsafeBase(ModuleParams *parent);

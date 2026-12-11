@@ -650,6 +650,24 @@ PARAM_DEFINE_INT32(COM_TAKEOFF_ACT, 0);
 PARAM_DEFINE_INT32(NAV_DLL_ACT, 0);
 
 /**
+ * Mission RTL to RTL distance on GCS connection loss
+ *
+ * If NAV_DLL_ACT is Mission return mode, and the vehicle is horizontally closer than this
+ * to the home position when the GCS connection loss failsafe is active, Return mode is
+ * triggered instead.
+ *
+ * Not active if the user has taken over, nor in modes where GCS connection loss is
+ * ignored (Land, Precision land, VTOL takeoff). Set to 0 to disable.
+ *
+ * @unit m
+ * @min 0
+ * @decimal 0
+ * @increment 10
+ * @group Commander
+ */
+PARAM_DEFINE_FLOAT(COM_MRTL_RTL_DST, 0.f);
+
+/**
  * Set RC loss failsafe mode
  *
  * The RC loss failsafe will only be entered after a timeout,
