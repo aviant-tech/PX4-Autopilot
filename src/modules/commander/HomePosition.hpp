@@ -59,6 +59,7 @@ public:
 	void update(bool set_automatically, bool check_if_changed);
 
 	bool valid() const { return _valid; }
+	const home_position_s &get() { return _home_position_pub.get(); }
 
 private:
 	bool hasMovedFromCurrentHomeLocation();
