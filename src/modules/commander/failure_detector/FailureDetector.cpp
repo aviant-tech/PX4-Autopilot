@@ -530,6 +530,15 @@ void FailureDetector::resetMRAltLossStatus()
 void FailureDetector::updateMRAltLossStatus(const vehicle_local_position_s &position,
 		const vehicle_local_position_setpoint_s &position_sp)
 {
+	// Shift the reference with EKF height resets, so a jump in the estimate is not seen as altitude loss
+	if (position.z_reset_counter != _z_reset_counter) {
+		if (PX4_ISFINITE(_reference_z_position)) {
+			_reference_z_position += position.delta_z;
+		}
+
+		_z_reset_counter = position.z_reset_counter;
+	}
+
 	// For an explanation of the reference z position, see https://aviant.atlassian.net/wiki/x/EQBofQ
 	_reference_z_position = max(
 					position_sp.z,
