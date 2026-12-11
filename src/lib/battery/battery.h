@@ -128,6 +128,7 @@ protected:
 		param_t bat_avrg_current;
 		param_t dynact;
 		param_t q_maxact;
+		param_t vmin_dynact;
 	} _param_handles{};
 
 	struct {
@@ -144,6 +145,7 @@ protected:
 		float bat_avrg_current;
 		int32_t dynact;
 		float q_maxact;
+		float vmin_dynact;
 	} _params{};
 
 	const int _index;
@@ -186,6 +188,7 @@ private:
 	float _scale{1.f};
 	float _temperature_c{NAN};
 	float _dynamic_actuator{-1.f};
+	bool _vmin_dynact_valid{false};
 	bool _battery_was_full{false};
 	uint8_t _warning{battery_status_s::BATTERY_WARNING_NONE};
 	hrt_abstime _last_timestamp{0};
