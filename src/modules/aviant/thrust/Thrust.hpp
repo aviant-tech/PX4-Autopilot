@@ -115,7 +115,6 @@ private:
 		(ParamFloat<px4::params::AV_THR_PSH_K>) _param_av_thr_psh_k,
 		(ParamFloat<px4::params::AV_THR_PSH_VREF>) _param_av_thr_psh_vref,
 		(ParamFloat<px4::params::AV_THR_CUR_TAU>) _param_av_thr_cur_tau,
-		(ParamFloat<px4::params::AV_THR_VPHA_TAU>) _param_av_thr_vpha_tau,
 
 		// Anomalous current thresholds
 		(ParamFloat<px4::params::AV_THR_CRI_LO_A>) _param_av_thr_cri_lo_a,
@@ -126,10 +125,12 @@ private:
 		// Top motor phase voltage
 		(ParamFloat<px4::params::AV_THR_TOP_WRN_V>) _param_av_thr_top_wrn_v,
 		(ParamFloat<px4::params::AV_THR_TOP_CRI_V>) _param_av_thr_top_cri_v,
+		(ParamFloat<px4::params::AV_THR_TOP_V_T>) _param_av_thr_top_v_t,
 
 		// Pusher motor phase voltage
 		(ParamFloat<px4::params::AV_THR_PSH_WRN_V>) _param_av_thr_psh_wrn_v,
-		(ParamFloat<px4::params::AV_THR_PSH_CRI_V>) _param_av_thr_psh_cri_v
+		(ParamFloat<px4::params::AV_THR_PSH_CRI_V>) _param_av_thr_psh_cri_v,
+		(ParamFloat<px4::params::AV_THR_PSH_V_T>) _param_av_thr_psh_v_t
 	);
 };
 

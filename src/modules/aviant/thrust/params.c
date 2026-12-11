@@ -157,17 +157,6 @@ PARAM_DEFINE_FLOAT(AV_THR_CRI_HI_A, 0.0f);
  */
 PARAM_DEFINE_FLOAT(AV_THR_CUR_TAU, 0.0f);
 
-/**
- * Phase voltage LPF time constant
- *
- * @group Aviant
- * @unit s
- * @decimal 1
- * @min 0
- * @reboot_required true
- */
-PARAM_DEFINE_FLOAT(AV_THR_VPHA_TAU, 3.0f);
-
 /* ── Top motor phase voltage limits ── */
 
 /**
@@ -192,6 +181,17 @@ PARAM_DEFINE_FLOAT(AV_THR_TOP_WRN_V, 0.0f);
  */
 PARAM_DEFINE_FLOAT(AV_THR_TOP_CRI_V, 0.0f);
 
+/**
+ * Top motor phase voltage LPF time constant
+ *
+ * @group Aviant
+ * @unit s
+ * @decimal 1
+ * @min 0
+ * @reboot_required true
+ */
+PARAM_DEFINE_FLOAT(AV_THR_TOP_V_T, 3.0f);
+
 /* ── Pusher motor phase voltage limits ── */
 
 /**
@@ -211,3 +211,14 @@ PARAM_DEFINE_FLOAT(AV_THR_PSH_WRN_V, 0.0f);
  * @decimal 1
  */
 PARAM_DEFINE_FLOAT(AV_THR_PSH_CRI_V, 0.0f);
+
+/**
+ * Pusher motor phase voltage LPF time constant
+ *
+ * @group Aviant
+ * @unit s
+ * @decimal 1
+ * @min 0
+ * @reboot_required true
+ */
+PARAM_DEFINE_FLOAT(AV_THR_PSH_V_T, 60.0f);
