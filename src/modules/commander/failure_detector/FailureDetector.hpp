@@ -130,6 +130,7 @@ private:
 
 	float _reference_z_position{NAN};
 	float _lookahead_z_position{NAN};
+	uint8_t _z_reset_counter{0};
 
 	systemlib::Hysteresis _roll_failure_hysteresis{false};
 	systemlib::Hysteresis _pitch_failure_hysteresis{false};
