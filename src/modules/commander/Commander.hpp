@@ -306,6 +306,7 @@ private:
 #endif // BOARD_HAS_POWER_CONTROL
 
 	uORB::SubscriptionData<mission_result_s>		_mission_result_sub{ORB_ID(mission_result)};
+	uORB::SubscriptionData<vehicle_global_position_s>	_vehicle_global_position_sub{ORB_ID(vehicle_global_position)};
 	uORB::SubscriptionData<offboard_control_mode_s>		_offboard_control_mode_sub{ORB_ID(offboard_control_mode)};
 
 	// Publications

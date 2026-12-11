@@ -2320,6 +2320,14 @@ bool Commander::handleModeIntentionAndFailsafe()
 	state.user_intended_mode = _user_mode_intention.get();
 	state.vehicle_type = _vehicle_status.vehicle_type;
 
+	_vehicle_global_position_sub.update();
+
+	if (!_failsafe_flags.home_position_invalid && !_failsafe_flags.global_position_invalid) {
+		const home_position_s &home = _home_position.get();
+		const vehicle_global_position_s &gpos = _vehicle_global_position_sub.get();
+		state.distance_to_home_m = get_distance_to_next_waypoint(gpos.lat, gpos.lon, home.lat, home.lon);
+	}
+
 	// There might have been a mode change request without changing the user intended mode.
 	// If a failsafe is active we must pass the request along as it might lead to a user-takeover.
 	bool mode_change_requested = _user_mode_intention.getHadModeChangeAndClear();
