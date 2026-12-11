@@ -156,6 +156,28 @@ FailsafeBase::ActionOptions Failsafe::fromImbalancedPropActParam(int param_value
 	return options;
 }
 
+FailsafeBase::ActionOptions Failsafe::fromAirspeedFsActParam(int param_value)
+{
+	ActionOptions options{};
+
+	switch (airspeed_failsafe_mode(param_value)) {
+	case airspeed_failsafe_mode::Disabled:
+	default:
+		options.action = Action::None;
+		break;
+
+	case airspeed_failsafe_mode::Warning:
+
+	// vtol_att_control does the quadchute and COM_QC_ACT sets what follows, so commander only warns.
+	// A commander action here could come first and override COM_QC_ACT.
+	case airspeed_failsafe_mode::Quadchute:
+		options.action = Action::Warn;
+		break;
+	}
+
+	return options;
+}
+
 FailsafeBase::ActionOptions Failsafe::fromActuatorFailureActParam(int param_value)
 {
 	ActionOptions options{};
@@ -478,6 +500,7 @@ void Failsafe::checkStateAndMode(const hrt_abstime &time_us, const State &state,
 	}
 
 	CHECK_FAILSAFE(status_flags, geofence_breached, fromGfActParam(_param_gf_action.get()).cannotBeDeferred());
+	CHECK_FAILSAFE(status_flags, airspeed_invalid, fromAirspeedFsActParam(_param_com_aspd_fs_act.get()));
 
 	// Battery flight time remaining failsafe
 

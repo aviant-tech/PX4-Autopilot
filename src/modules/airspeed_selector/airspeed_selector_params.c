@@ -239,3 +239,46 @@ PARAM_DEFINE_INT32(ASPD_FS_T_START, -1);
  * @group Airspeed Validator
  */
 PARAM_DEFINE_FLOAT(ASPD_WERR_THR, 0.55f);
+
+/**
+ * Lift check, lift at zero angle of attack
+ *
+ * The lift check compares the pitot airspeed with the airspeed the wing needs to carry the measured load.
+ * When the pitot stays more than ASPD_LIFT_THR above it, for example when ice blocks the pitot, the airspeed is declared invalid.
+ * It runs in fixed-wing flight only, and not on tailsitters.
+ *
+ * Set it per airframe from a few healthy flights: in level cruise, take the median of the normal acceleration divided by the dynamic pressure (m^2/kg), minus ASPD_LIFT_K1 times the angle of attack.
+ * The value depends on SENS_BOARD_Y_OFF, so measure it again after a level change. 0 disables the check.
+ *
+ * @min 0
+ * @max 0.1
+ * @decimal 4
+ * @group Airspeed Validator
+ */
+PARAM_DEFINE_FLOAT(ASPD_LIFT_K0, 0.f);
+
+/**
+ * Lift check, lift slope
+ *
+ * How much the normal acceleration over dynamic pressure grows per radian of angle of attack (m^2/kg/rad).
+ * Set it per airframe together with ASPD_LIFT_K0. It is roughly wing area times lift curve slope divided by mass.
+ *
+ * @min 0
+ * @max 1
+ * @decimal 3
+ * @group Airspeed Validator
+ */
+PARAM_DEFINE_FLOAT(ASPD_LIFT_K1, 0.f);
+
+/**
+ * Lift check, threshold
+ *
+ * The lift check fails when the airspeed stays this much above the airspeed the wing's lift needs (3 s low-pass).
+ *
+ * @unit m/s
+ * @min 2
+ * @max 20
+ * @decimal 1
+ * @group Airspeed Validator
+ */
+PARAM_DEFINE_FLOAT(ASPD_LIFT_THR, 6.f);

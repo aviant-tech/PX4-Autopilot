@@ -306,6 +306,27 @@ PARAM_DEFINE_FLOAT(COM_FAIL_ACT_T, 5.f);
 PARAM_DEFINE_INT32(COM_IMB_PROP_ACT, 0);
 
 /**
+ * Airspeed failure failsafe mode
+ *
+ * What the vehicle does when the airspeed selector declares the airspeed sensor invalid in fixed-wing
+ * flight or in the front transition, for example when ice or snow blocks the pitot. In hover nothing
+ * happens until the next front transition, so a delivery can finish. Without an action it keeps flying
+ * on groundspeed minus wind (ASPD_FALLBACK_GW) or without airspeed.
+ * Quadchute: a VTOL quadchutes, and COM_QC_ACT sets what it does next, as for any quadchute.
+ * Above VT_FW_QC_HMAX it quadchutes once it is below that height. A fixed-wing only gets the warning.
+ * Needs an airspeed sensor as primary source (ASPD_PRIMARY > 0), otherwise a VTOL quadchutes at
+ * every front transition.
+ *
+ * @group Commander
+ *
+ * @value -1 Disabled
+ * @value 0 Warning
+ * @value 1 Quadchute
+ * @increment 1
+ */
+PARAM_DEFINE_INT32(COM_ASPD_FS_ACT, 0);
+
+/**
  * Time-out to wait when offboard connection is lost before triggering offboard lost action.
  *
  * See COM_OBL_RC_ACT to configure action.
