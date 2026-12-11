@@ -180,20 +180,21 @@ parameters:
 
         BAT${i}_VMIN_DYNACT:
             description:
-                short: Full pack voltage required by dynamic actuator range for battery ${i}
+                short: Full cell voltage required by dynamic actuator range for battery ${i}
                 long: |
-                    Total pack voltage (not per cell) the battery must be seen above for it to count
-                    as full when BAT${i}_DYNACT is "Consumption based - require full battery".
-                    Must be between BAT${i}_N_CELLS * BAT${i}_V_EMPTY and 1.2 * BAT${i}_N_CELLS * BAT${i}_V_CHARGED,
+                    Voltage per cell the battery must be seen above for it to count as full
+                    when BAT${i}_DYNACT is "Consumption based - require full battery".
+                    The pack voltage must exceed BAT${i}_N_CELLS * BAT${i}_VMIN_DYNACT.
+                    Must be between BAT${i}_V_EMPTY and 1.2 * BAT${i}_V_CHARGED,
                     otherwise the battery never counts as full and arming is denied.
-                    The default 48.9 V is about 97% of a full 12S pack (12 * 4.2 V = 50.4 V).
+                    The default 4.074 V is 97% of a full cell (4.2 V).
             type: float
             unit: V
             min: 0.0
-            max: 100.0
-            decimal: 2
-            increment: 0.01
+            max: 10.0
+            decimal: 3
+            increment: 0.001
             reboot_required: true
             num_instances: *max_num_config_instances
             instance_start: 1
-            default: [48.9, 48.9, 48.9]
+            default: [4.074, 4.074, 4.074]

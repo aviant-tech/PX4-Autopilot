@@ -326,7 +326,7 @@ void Battery::computeDynamicActuator()
 		const float max_voltage = _params.n_cells * _params.v_charged * 1.2f;   // Sanity check
 		const float voltage = _voltage_filter_v.getState();
 
-		if (_vmin_dynact_valid && voltage < max_voltage && voltage > _params.vmin_dynact) {
+		if (_vmin_dynact_valid && voltage < max_voltage && voltage > _params.n_cells * _params.vmin_dynact) {
 			_battery_was_full = true;
 		}
 	}
@@ -417,11 +417,11 @@ void Battery::updateParams()
 
 	ModuleParams::updateParams();
 
-	_vmin_dynact_valid = _params.vmin_dynact > _params.n_cells * _params.v_empty
-			     && _params.vmin_dynact < _params.n_cells * _params.v_charged * 1.2f;
+	_vmin_dynact_valid = _params.vmin_dynact > _params.v_empty
+			     && _params.vmin_dynact < _params.v_charged * 1.2f;
 
 	if (_params.dynact == 1 && !_vmin_dynact_valid) {
-		PX4_WARN("BAT%d_VMIN_DYNACT %.2f V invalid, battery never counts as full",
+		PX4_WARN("BAT%d_VMIN_DYNACT %.3f V/cell invalid, battery never counts as full",
 			 _index, (double)_params.vmin_dynact);
 	}
 
