@@ -30,6 +30,9 @@ in pkgs.mkShell {
     gnumake
     git
     pkg-config
+
+    # Failsafe web simulator (make failsafe_web)
+    emscripten
   ];
 
   buildInputs = with pkgs; [
@@ -92,5 +95,6 @@ in pkgs.mkShell {
     echo ""
     echo "PX4-ATS dev shell ready"
     echo "  Build: make cubepilot_cubeorange [upload]"
+    echo "  Failsafe web simulator: make run_failsafe_web_server"
   '';
 }
