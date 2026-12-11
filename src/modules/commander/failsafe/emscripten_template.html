@@ -180,6 +180,11 @@
                             <td></td>
                         </tr>
                         <tr>
+                            <td><label for="distance_to_home">Distance to Home [m]:</label></td>
+                            <td><input type="number" id="distance_to_home" name="distance_to_home" min="0" placeholder="unknown"></td>
+                            <td></td>
+                        </tr>
+                        <tr>
                             <td><label for="intended_nav_state">Intended Mode:&nbsp;</label></td>
                             <td><select id="intended_nav_state">
                                 <option value="0">MANUAL</option>
@@ -329,8 +334,9 @@
           var intended_nav_state = document.querySelector('select[id="intended_nav_state"]').value;
           var vehicle_type = document.querySelector('select[id="vehicle_type"]').value;
           var defer_failsafes = document.querySelector('input[id="defer_failsafes"]').checked;
+          var distance_to_home = parseFloat(document.querySelector('input[id="distance_to_home"]').value); // NaN if empty
           var updated_user_intended_mode = Module.failsafe_update(armed, vtol_in_transition_mode, mission_finished, user_override_requested, parseInt(intended_nav_state),
-              parseInt(vehicle_type), state, defer_failsafes);
+              parseInt(vehicle_type), state, defer_failsafes, distance_to_home);
           user_override_requested = false;
           var action = Module.selected_action();
           action_str = Module.action_str(action);

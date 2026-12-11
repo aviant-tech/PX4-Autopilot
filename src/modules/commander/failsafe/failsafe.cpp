@@ -445,6 +445,40 @@ void Failsafe::checkStateAndMode(const hrt_abstime &time_us, const State &state,
 			       fromNavDllOrRclActParam(_param_nav_dll_act.get()).causedBy(Cause::GCSConnectionLoss));
 	}
 
+	// Mission RTL: on GCS connection loss close to home, return directly instead of following the mission.
+	// This avoids the risk of collision from multiple aircraft flying home simultaneously.
+
+	const int32_t dll_act = _param_nav_dll_act.get();
+
+	// GCS connection lost, with the GCS connection loss failsafe enabled and not ignored in the current mode
+	const bool gcs_connection_lost = status_flags.gcs_connection_lost
+					 && dll_act != int32_t(gcs_connection_loss_failsafe_mode::Disabled)
+					 && !gcs_connection_loss_ignored;
+
+	// In Mission RTL: selected by the user, or triggered by the GCS connection loss failsafe (unless the user
+	// took over). Derived instead of checking selectedAction() == MissionRTL: that would become false once RTL
+	// is selected, letting a mode switch drop the RTL action, which changes the action back to Mission RTL and
+	// denies the takeover.
+	const bool in_mission_rtl = state.user_intended_mode == vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION_RTL
+				    || (gcs_connection_lost && !userTakeoverActive()
+					&& dll_act == int32_t(gcs_connection_loss_failsafe_mode::Mission_return_mode));
+
+	const bool close_to_home = state.distance_to_home_m < _param_com_mrtl_rtl_dst.get(); // false if NAN
+
+	const bool mission_rtl_dll_close_to_home = state.armed && in_mission_rtl && gcs_connection_lost && close_to_home;
+
+	// RTL is latched, so don't warn again when re-crossing the distance during RTL
+	if (mission_rtl_dll_close_to_home && !_last_state_mission_rtl_dll_close_to_home
+	    && selectedAction() != Action::RTL) {
+		PX4_WARN("GCS connection lost %.0f m from home, switching from Mission RTL to RTL",
+			 (double)state.distance_to_home_m);
+	}
+
+	_last_state_mission_rtl_dll_close_to_home = checkFailsafe(_caller_id_mission_rtl_dll_close_to_home,
+			_last_state_mission_rtl_dll_close_to_home, mission_rtl_dll_close_to_home,
+			ActionOptions(Action::RTL).causedBy(Cause::GCSConnectionLoss)
+			.clearOn(ClearCondition::OnModeChangeOrDisarm));
+
 	// VTOL transition failure (quadchute)
 	if (state.user_intended_mode == vehicle_status_s::NAVIGATION_STATE_AUTO_MISSION ||
 	    state.user_intended_mode == vehicle_status_s::NAVIGATION_STATE_AUTO_LOITER ||
