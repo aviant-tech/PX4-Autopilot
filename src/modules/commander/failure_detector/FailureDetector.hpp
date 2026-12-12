@@ -120,7 +120,7 @@ private:
 	void updateEscsStatus(const vehicle_status_s &vehicle_status, const esc_status_s &esc_status);
 	void updateMotorStatus(const vehicle_status_s &vehicle_status, const esc_status_s &esc_status);
 	void updateMRAltLossStatus(const vehicle_local_position_s &position,
-				   const vehicle_local_position_setpoint_s &position_sp);
+				   const vehicle_local_position_setpoint_s &position_sp, bool after_quadchute);
 	void updateMRFallingStatus(const vehicle_local_position_s &position);
 	void resetMRAltLossStatus();
 	void resetMRFallingStatus();
@@ -131,6 +131,7 @@ private:
 	float _reference_z_position{NAN};
 	float _lookahead_z_position{NAN};
 	uint8_t _z_reset_counter{0};
+	hrt_abstime _altloss_start_time{0};
 
 	systemlib::Hysteresis _roll_failure_hysteresis{false};
 	systemlib::Hysteresis _pitch_failure_hysteresis{false};
@@ -178,6 +179,7 @@ private:
 		(ParamInt<px4::params::FD_ACT_MOT_TOUT>) _param_fd_motor_time_thres,
 		(ParamFloat<px4::params::FD_MR_ALOS_LIM>) _param_fd_mr_alos_lim,
 		(ParamFloat<px4::params::FD_MR_ALOS_LA_T>) _param_fd_mr_alos_la_t,
+		(ParamFloat<px4::params::FD_MR_ALOS_HOLD>) _param_fd_mr_alos_hold,
 		(ParamFloat<px4::params::FD_MR_FALL_VZ>) _param_fd_mr_fall_vz,
 		(ParamFloat<px4::params::FD_MR_FALL_TTRI>) _param_fd_mr_fall_ttri
 	)
