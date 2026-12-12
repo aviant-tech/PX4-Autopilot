@@ -197,7 +197,7 @@ bool FailureDetector::update(const vehicle_status_s &vehicle_status, const vehic
 						       && position.v_z_valid;
 
 			if (altloss_check_active) {
-				updateMRAltLossStatus(position, position_sp);
+				updateMRAltLossStatus(position, position_sp, vtol_vehicle_status.fixed_wing_system_failure);
 
 			} else {
 				resetMRAltLossStatus();
@@ -528,13 +528,38 @@ void FailureDetector::resetMRAltLossStatus()
 }
 
 void FailureDetector::updateMRAltLossStatus(const vehicle_local_position_s &position,
-		const vehicle_local_position_setpoint_s &position_sp)
+		const vehicle_local_position_setpoint_s &position_sp, bool after_quadchute)
 {
-	// For an explanation of the reference z position, see https://aviant.atlassian.net/wiki/x/EQBofQ
-	_reference_z_position = max(
-					position_sp.z,
-					PX4_ISFINITE(_reference_z_position) ? min(position.z, _reference_z_position) : position.z
-				);
+	// Shift the reference with EKF height resets, so a jump in the estimate is not seen as altitude loss
+	if (position.z_reset_counter != _z_reset_counter) {
+		if (PX4_ISFINITE(_reference_z_position)) {
+			_reference_z_position += position.delta_z;
+		}
+
+		_z_reset_counter = position.z_reset_counter;
+	}
+
+	if (!PX4_ISFINITE(_reference_z_position)) {
+		_altloss_start_time = position.timestamp;
+	}
+
+	// After a quadchute the hover setpoint starts at the sink rate and slides down while it brakes.
+	// Hold the reference at the height where the check started for FD_MR_ALOS_HOLD, so the fall is measured from there.
+	const hrt_abstime hold_time_us = (hrt_abstime)(1_s * _param_fd_mr_alos_hold.get());
+	const bool hold_reference = after_quadchute && (position.timestamp < (_altloss_start_time + hold_time_us));
+
+	if (hold_reference) {
+		if (!PX4_ISFINITE(_reference_z_position)) {
+			_reference_z_position = position.z;
+		}
+
+	} else {
+		// For an explanation of the reference z position, see https://aviant.atlassian.net/wiki/x/EQBofQ
+		_reference_z_position = max(
+						position_sp.z,
+						PX4_ISFINITE(_reference_z_position) ? min(position.z, _reference_z_position) : position.z
+					);
+	}
 
 
 	// We don't really need to store the lookahead z as a member variable,

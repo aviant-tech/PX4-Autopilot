@@ -242,6 +242,21 @@ PARAM_DEFINE_FLOAT(FD_MR_ALOS_LIM, 0);
 PARAM_DEFINE_FLOAT(FD_MR_ALOS_LA_T, 1.0);
 
 /**
+ * Multicopter altitude loss reference hold time after a quadchute
+ *
+ * After a quadchute the altitude loss reference is held at the height where
+ * the check started for this time, then it follows the altitude setpoint again.
+ * Set to 0 to disable.
+ *
+ * @unit s
+ * @min 0
+ * @max 10
+ * @decimal 1
+ * @group Failure Detector
+ */
+PARAM_DEFINE_FLOAT(FD_MR_ALOS_HOLD, 2.0);
+
+/**
  * Multicopter fall trigger velocity threshold
  *
  * This parameter determines the vertical rate needed to consider a failure
