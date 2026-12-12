@@ -34,3 +34,5 @@
 px4_add_library(failure_detector
 	FailureDetector.cpp
 )
+
+px4_add_functional_gtest(SRC FailureDetectorTest.cpp LINKLIBS failure_detector hysteresis)
