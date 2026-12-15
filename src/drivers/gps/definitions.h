@@ -45,6 +45,7 @@
 #include <uORB/topics/satellite_info.h>
 #include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/sensor_gnss_relative.h>
+#include <uORB/topics/sensor_gnss_receiver.h>
 
 #define GPS_INFO(...) px4_log_modulename(_PX4_LOG_LEVEL_INFO, _log_name, __VA_ARGS__)
 #define GPS_WARN(...) px4_log_modulename(_PX4_LOG_LEVEL_WARN, _log_name, __VA_ARGS__)

@@ -45,8 +45,8 @@ using namespace px4::logger;
 
 /*
  * `python Tools/aviant/logger_budget.py`
- * Subscriptions: 234 non-optional, 63 optional, 297 total (max 255)
- * Bandwidth: 59.253 kbps (non-optional), 152.814 kbps (all)
+ * Subscriptions: 236 non-optional, 63 optional, 299 total (max 255)
+ * Bandwidth: 59.333 kbps (non-optional), 152.894 kbps (all)
  */
 void LoggedTopics::add_default_topics()
 {
@@ -235,6 +235,7 @@ void LoggedTopics::add_default_topics()
 	add_topic_multi("sensor_baro", SLOW, 4);
 	add_topic_multi("sensor_gps", AUTO, 2);  // 5 Hz
 	add_topic_multi("sensor_gnss_relative", AUTO, 1);  // 5 Hz
+	add_topic_multi("sensor_gnss_receiver", AUTO, 2);  // 1 Hz, receiver health
 	add_topic_multi("sensor_gyro", SLOW, 4);
 	add_topic_multi("sensor_mag", SLOW, 4);
 	add_optional_topic_multi("sensor_optical_flow", SLOW, 2);
@@ -331,8 +332,8 @@ void LoggedTopics::add_default_topics()
 
 /*
  * `python Tools/aviant/logger_budget.py --high-rate`
- * Subscriptions: 234 non-optional, 64 optional, 298 total (max 255)
- * Bandwidth: 149.472 kbps (non-optional), 254.914 kbps (all)
+ * Subscriptions: 236 non-optional, 64 optional, 300 total (max 255)
+ * Bandwidth: 151.180 kbps (non-optional), 256.622 kbps (all)
  */
 void LoggedTopics::add_high_rate_topics()
 {
@@ -371,8 +372,8 @@ void LoggedTopics::add_debug_topics()
 
 /*
  * `python Tools/aviant/logger_budget.py --ekf-replay`
- * Subscriptions: 239 non-optional, 60 optional, 299 total (max 255)
- * Bandwidth: 76.571 kbps (non-optional), 169.583 kbps (all)
+ * Subscriptions: 241 non-optional, 60 optional, 301 total (max 255)
+ * Bandwidth: 78.279 kbps (non-optional), 171.291 kbps (all)
  */
 void LoggedTopics::add_estimator_replay_topics()
 {
