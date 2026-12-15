@@ -66,6 +66,7 @@
 #include <uORB/topics/gps_inject_data.h>
 #include <uORB/topics/sensor_gps.h>
 #include <uORB/topics/sensor_gnss_relative.h>
+#include <uORB/topics/sensor_gnss_receiver.h>
 
 #ifndef CONSTRAINED_FLASH
 # include "devices/src/ashtech.h"
@@ -195,6 +196,7 @@ private:
 
 	uORB::PublicationMulti<sensor_gps_s>	_report_gps_pos_pub{ORB_ID(sensor_gps)};	///< uORB pub for gps position
 	uORB::PublicationMulti<sensor_gnss_relative_s> _sensor_gnss_relative_pub{ORB_ID(sensor_gnss_relative)};
+	uORB::PublicationMulti<sensor_gnss_receiver_s> _sensor_gnss_receiver_pub{ORB_ID(sensor_gnss_receiver)};
 
 	uORB::PublicationMulti<satellite_info_s>	_report_sat_info_pub{ORB_ID(satellite_info)};		///< uORB pub for satellite info
 
@@ -218,6 +220,7 @@ private:
 
 	static px4::atomic_bool _is_gps_main_advertised; ///< for the second gps we want to make sure that it gets instance 1
 	/// and thus we wait until the first one publishes at least one message.
+	static px4::atomic_bool _is_receiver_main_advertised; ///< same for sensor_gnss_receiver
 
 	static px4::atomic<GPS *> _secondary_instance;
 
@@ -247,6 +250,11 @@ private:
 	 * Publish RTCM corrections
 	 */
 	void 				publishRelativePosition(sensor_gnss_relative_s &gnss_relative);
+
+	/**
+	 * Publish the receiver health/diagnostics status
+	 */
+	void 				publishReceiverStatus(sensor_gnss_receiver_s &receiver_status);
 
 	/**
 	 * This is an abstraction for the poll on serial used.
@@ -299,6 +307,7 @@ private:
 };
 
 px4::atomic_bool GPS::_is_gps_main_advertised{false};
+px4::atomic_bool GPS::_is_receiver_main_advertised{false};
 px4::atomic<GPS *> GPS::_secondary_instance{nullptr};
 
 /*
@@ -445,6 +454,13 @@ int GPS::callback(GPSCallbackType type, void *data1, int data2, void *user)
 	case GPSCallbackType::gotRelativePositionMessage:
 		if (data1 && data2 == sizeof(sensor_gnss_relative_s)) {
 			gps->publishRelativePosition(*static_cast<sensor_gnss_relative_s *>(data1));
+		}
+
+		break;
+
+	case GPSCallbackType::gotReceiverStatus:
+		if (data1 && data2 == sizeof(sensor_gnss_receiver_s)) {
+			gps->publishReceiverStatus(*static_cast<sensor_gnss_receiver_s *>(data1));
 		}
 
 		break;
@@ -1341,6 +1357,18 @@ GPS::publishRelativePosition(sensor_gnss_relative_s &gnss_relative)
 	gnss_relative.device_id = get_device_id();
 	gnss_relative.timestamp = hrt_absolute_time();
 	_sensor_gnss_relative_pub.publish(gnss_relative);
+}
+
+void
+GPS::publishReceiverStatus(sensor_gnss_receiver_s &receiver_status)
+{
+	// the main instance publishes first so it gets the first topic instance
+	if (_instance == Instance::Main || _is_receiver_main_advertised.load()) {
+		receiver_status.device_id = get_device_id();
+		receiver_status.timestamp = hrt_absolute_time();
+		_sensor_gnss_receiver_pub.publish(receiver_status);
+		_is_receiver_main_advertised.store(true);
+	}
 }
 
 int
