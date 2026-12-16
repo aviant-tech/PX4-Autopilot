@@ -302,10 +302,16 @@ PARAM_DEFINE_INT32(GPS_2_GNSS, 0);
  * operation if it's selected as the EKF position source.
  * This is in order to avoid position delay issues that happen when an MB rover loses connection to
  * its moving base, so that it can be used for position redundancy.
+ * Latch: once in fallback, stay in normal mode until reboot (3: only if armed, else like 1).
+ * In fallback the rover gives no GNSS heading, so if EKF2_GPS_CTRL uses dual antenna heading,
+ * arming is refused until it is back in rover mode.
  *
- * @boolean
  * @value 0 Disabled
- * @value 1 Enabled
+ * @value 1 Return to rover after GPS_UBX_MBR_FB_H
+ * @value 2 Latch
+ * @value 3 Latch when armed
+ * @min 0
+ * @max 3
  * @group GPS
  * @reboot_required true
  */
@@ -314,8 +320,8 @@ PARAM_DEFINE_INT32(GPS_UBX_MBR_FB, 0);
 /**
  * u-blox MB rover position reconfiguration hysteresis
  *
- * A rover in fallback to normal mode will be reconfigured back to rover mode if it hasn't been
- * used for position updates within this time period.
+ * With GPS_UBX_MBR_FB=1 (or 3 while disarmed), a rover in fallback to normal mode will be
+ * reconfigured back to rover mode if it hasn't been used for position updates within this time period.
  *
  * @min 0
  * @max 120

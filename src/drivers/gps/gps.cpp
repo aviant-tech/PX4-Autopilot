@@ -62,6 +62,7 @@
 #include <uORB/PublicationMulti.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/SubscriptionMultiArray.hpp>
+#include <uORB/topics/actuator_armed.h>
 #include <uORB/topics/gps_dump.h>
 #include <uORB/topics/gps_inject_data.h>
 #include <uORB/topics/sensor_gps.h>
@@ -107,6 +108,14 @@ enum class gps_dump_comm_mode_t : int32_t {
 /* struct for dynamic allocation of satellite info data */
 struct GPS_Sat_Info {
 	satellite_info_s _data;
+};
+
+/* Values of GPS_UBX_MBR_FB */
+enum class ubx_mbr_fallback_t : int32_t {
+	Disabled = 0,
+	ReturnToRover = 1, ///< fall back to normal mode, return to rover mode after GPS_UBX_MBR_FB_H
+	Latch = 2,         ///< fall back to normal mode and latch there until reboot
+	LatchWhenArmed = 3, ///< like ReturnToRover while disarmed, like Latch once armed
 };
 
 static constexpr int TASK_STACK_SIZE = PX4_STACK_ADJUSTED(2040);
@@ -209,6 +218,7 @@ private:
 	const Instance 			_instance;
 
 	uORB::Subscription _vehicle_gps_position_sub{ORB_ID(vehicle_gps_position)};
+	uORB::Subscription _actuator_armed_sub{ORB_ID(actuator_armed)};
 	uORB::SubscriptionMultiArray<gps_inject_data_s, gps_inject_data_s::MAX_INSTANCES> _orb_inject_data_sub{ORB_ID::gps_inject_data};
 	uORB::Publication<gps_inject_data_s> _gps_inject_data_pub{ORB_ID(gps_inject_data)};
 	uORB::Publication<gps_dump_s>	     _dump_communication_pub{ORB_ID(gps_dump)};
@@ -226,6 +236,8 @@ private:
 	// State for u-blox rover fallback
 	bool _rover_temporarily_in_normal_mode{false};
 	bool _rover_used_for_position{false};
+	bool _rover_fallback_latched{false}; ///< in normal mode until reboot
+	bool _armed{false};
 	hrt_abstime _rover_allowed_return_to_rover_mode_at{0};
 
 	/**
@@ -804,6 +816,7 @@ GPS::run()
 		param_get(handle, &ubx_mbr_fb_hysteresis_s);
 	}
 
+	const ubx_mbr_fallback_t ubx_mbr_fallback = static_cast<ubx_mbr_fallback_t>(ubx_mbr_fb_enable);
 	const hrt_abstime ubx_mbr_fb_hysteresis_us = ubx_mbr_fb_hysteresis_s * 1_s;
 
 	initializeCommunicationDump();
@@ -871,6 +884,19 @@ GPS::run()
 #endif /* __PX4_LINUX */
 		}
 
+		// If the receiver reconnects while the fallback is latched (GPS_UBX_MBR_FB=2, or 3 when it
+		// fell back while armed), it stays in normal mode until reboot. So we configure it
+		// directly in normal mode instead of first configuring it as a rover. This also skips the
+		// soft position reset that the rover configuration does, which would otherwise drop the
+		// receiver to 0 satellites for a while.
+		//
+		// We don't do this while the fallback is not latched, because then the receiver is expected
+		// to go back to rover mode later. The driver only reads the heading (RELPOSNED) messages if it
+		// was created in rover mode, so a driver created in normal mode would never give heading
+		// again until reboot. Instead, the receiver is configured as a rover as usual, and then
+		// switched to normal mode right after (see below).
+		const GPSDriverUBX::UBXMode helper_ubx_mode = _rover_fallback_latched ? GPSDriverUBX::UBXMode::Normal : ubx_mode;
+
 		switch (_mode) {
 		case gps_driver_mode_t::None:
 			_mode = gps_driver_mode_t::UBX;
@@ -878,7 +904,7 @@ GPS::run()
 		/* FALLTHROUGH */
 		case gps_driver_mode_t::UBX:
 			_helper = new GPSDriverUBX(_interface, &GPS::callback, this, &_report_gps_pos, _p_report_sat_info,
-						   gps_ubx_dynmodel, heading_offset, f9p_uart2_baudrate, ubx_mode,
+						   gps_ubx_dynmodel, heading_offset, f9p_uart2_baudrate, helper_ubx_mode,
 						   math::constrain(gps_ubx_dgnssto, (int32_t)0, (int32_t)255));
 			set_device_type(DRV_GPS_DEVTYPE_UBX);
 			break;
@@ -950,6 +976,13 @@ GPS::run()
 				/* GPS is obviously detected successfully, reset statistics */
 				_helper->resetUpdateRates();
 
+				// Reconnected while in fallback: make sure the receiver is in normal mode
+				// (after a rover configure, or after a normal configure if it power cycled)
+				if (_rover_temporarily_in_normal_mode) {
+					PX4_WARN("Rover receiver reconnected while in fallback. Reconfiguring to normal mode.");
+					_helper->disableUbxMBRover();
+				}
+
 				// populate specific ublox model
 				if (get_device_type() == DRV_GPS_DEVTYPE_UBX) {
 					GPSDriverUBX *driver_ubx = (GPSDriverUBX *)_helper;
@@ -1013,7 +1046,8 @@ GPS::run()
 
 				reset_if_scheduled();
 
-				if (ubx_mbr_fb_enable && ubx_mode == GPSDriverUBX::UBXMode::RoverWithMovingBase) {
+				if (ubx_mbr_fallback != ubx_mbr_fallback_t::Disabled
+				    && ubx_mode == GPSDriverUBX::UBXMode::RoverWithMovingBase) {
 					// MB Rover fallback: Reconfigure to normal mode if used for position.
 					// This is a safety measure to ensure reliable positioning. Rover mode
 					// has issues with variable measurement rate and delayed navigation info.
@@ -1037,8 +1071,22 @@ GPS::run()
 						_rover_temporarily_in_normal_mode = true;
 					}
 
+					actuator_armed_s actuator_armed;
+
+					if (_actuator_armed_sub.update(&actuator_armed)) {
+						_armed = actuator_armed.armed;
+					}
+
+					if (_rover_temporarily_in_normal_mode && !_rover_fallback_latched
+					    && (ubx_mbr_fallback == ubx_mbr_fallback_t::Latch
+						|| (ubx_mbr_fallback == ubx_mbr_fallback_t::LatchWhenArmed && _armed))) {
+						PX4_WARN("Rover receiver fallback latched until reboot.");
+						_rover_fallback_latched = true;
+					}
+
 					if (!_rover_used_for_position
 					    && _rover_temporarily_in_normal_mode
+					    && !_rover_fallback_latched
 					    && hrt_absolute_time() > _rover_allowed_return_to_rover_mode_at) {
 						PX4_WARN("Rover receiver no longer used as position source. Reconfiguring to rover mode.");
 						_helper->enableUbxMBRover();
