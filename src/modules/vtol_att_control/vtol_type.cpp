@@ -295,7 +295,9 @@ bool VtolType::isUncommandedDescent()
 		_quadchute_ref_alt = math::min(math::max(_quadchute_ref_alt, current_altitude),
 					       _tecs_status->altitude_reference);
 
-		return (_quadchute_ref_alt - current_altitude) > _param_vt_qc_alt_loss.get();
+		const float vz = _local_pos->v_z_valid ? _local_pos->vz : 0.f;
+		const float lookahead_loss = math::max(vz, 0.f) * _param_vt_qc_alt_la_t.get();
+		return (_quadchute_ref_alt - current_altitude) + lookahead_loss > _param_vt_qc_alt_loss.get();
 
 	} else {
 		_quadchute_ref_alt = NAN;
@@ -312,7 +314,10 @@ bool VtolType::isFrontTransitionAltitudeLoss()
 	if (_param_vt_qc_t_alt_loss.get() > FLT_EPSILON && _local_pos->z_valid && _v_control_mode->flag_control_altitude_enabled
 	    && (_common_vtol_mode == mode::TRANSITION_TO_FW || hrt_elapsed_time(&_trans_finished_ts) < 5_s)) {
 
-		result = _local_pos->z - _local_position_z_start_of_transition > _param_vt_qc_t_alt_loss.get();
+		const float vz = _local_pos->v_z_valid ? _local_pos->vz : 0.f;
+		const float lookahead_loss = math::max(vz, 0.f) * _param_vt_qc_alt_la_t.get();
+		const float altitude_loss = _local_pos->z - _local_position_z_start_of_transition;
+		result = altitude_loss + lookahead_loss > _param_vt_qc_t_alt_loss.get();
 	}
 
 	return result;
