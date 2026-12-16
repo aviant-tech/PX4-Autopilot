@@ -194,7 +194,7 @@ PARAM_DEFINE_FLOAT(VT_FW_MIN_ALT, 0.0f);
  * Altitude error threshold for quad-chute triggering during fixed-wing flight.
  * The check is only active if altitude is controlled and the vehicle is below the current altitude reference.
  * The altitude error is relative to the highest altitude the vehicle has achieved since it has flown below the current
- * altitude reference.
+ * altitude reference. VT_QC_ALT_LA_T adds a sink-rate lookahead.
  *
  * Set to 0 do disable.
  *
@@ -215,6 +215,7 @@ PARAM_DEFINE_FLOAT(VT_QC_ALT_LOSS, 0.0f);
  * Active until 5s after completing transition to fixed-wing.
  * If the current altitude is more than this value below the altitude at the beginning of the
  * transition, it will instantly switch back to MC mode and execute behavior defined in COM_QC_ACT.
+ * VT_QC_ALT_LA_T adds a sink-rate lookahead.
  *
  * Set to 0 do disable this threshold.
  *
@@ -226,6 +227,23 @@ PARAM_DEFINE_FLOAT(VT_QC_ALT_LOSS, 0.0f);
  * @group VTOL Attitude Control
  */
 PARAM_DEFINE_FLOAT(VT_QC_T_ALT_LOSS, 20.0f);
+
+/**
+ * Quad-chute altitude loss lookahead time
+ *
+ * Adds the altitude the vehicle will lose in this time at its current sink rate to the altitude loss
+ * of the uncommanded descent (VT_QC_ALT_LOSS) and transition (VT_QC_T_ALT_LOSS) quad-chute checks,
+ * so a fast sink triggers earlier and higher. Climbing does not reduce the altitude loss.
+ * Set to 0 to disable.
+ *
+ * @unit s
+ * @min 0
+ * @max 3
+ * @increment 0.1
+ * @decimal 1
+ * @group VTOL Attitude Control
+ */
+PARAM_DEFINE_FLOAT(VT_QC_ALT_LA_T, 0.0f);
 
 /**
  * Quad-chute max pitch threshold
