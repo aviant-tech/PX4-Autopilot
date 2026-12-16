@@ -228,6 +228,26 @@ PARAM_DEFINE_FLOAT(VT_QC_ALT_LOSS, 0.0f);
 PARAM_DEFINE_FLOAT(VT_QC_T_ALT_LOSS, 20.0f);
 
 /**
+ * Quad-chute transition altitude gain threshold
+ *
+ * Altitude gain threshold for quad-chute triggering during VTOL transition to fixed-wing flight
+ * in altitude-controlled flight modes.
+ * Active only during the transition, not after it completes.
+ * If the current altitude is more than this value above the altitude at the beginning of the
+ * transition, it will instantly switch back to MC mode and execute behavior defined in COM_QC_ACT.
+ *
+ * Set to 0 to disable this threshold.
+ *
+ * @unit m
+ * @min 0
+ * @max 50
+ * @increment 1
+ * @decimal 1
+ * @group VTOL Attitude Control
+ */
+PARAM_DEFINE_FLOAT(VT_QC_T_ALT_GAIN, 0.0f);
+
+/**
  * Quad-chute max pitch threshold
  *
  * Absolute pitch threshold for quad-chute triggering in FW mode.

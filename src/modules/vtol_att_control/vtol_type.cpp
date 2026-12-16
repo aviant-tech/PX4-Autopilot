@@ -318,6 +318,18 @@ bool VtolType::isFrontTransitionAltitudeLoss()
 	return result;
 }
 
+bool VtolType::isFrontTransitionAltitudeGain()
+{
+	if (_param_vt_qc_t_alt_gain.get() > FLT_EPSILON && _local_pos->z_valid
+	    && _v_control_mode->flag_control_altitude_enabled
+	    && _common_vtol_mode == mode::TRANSITION_TO_FW) {
+
+		return _local_position_z_start_of_transition - _local_pos->z > _param_vt_qc_t_alt_gain.get();
+	}
+
+	return false;
+}
+
 void VtolType::handleEkfResets()
 {
 	// check if there is a reset in the z-direction, and if so, shift the transition start z as well
@@ -410,6 +422,10 @@ QuadchuteReason VtolType::getQuadchuteReason()
 
 	if (isFrontTransitionAltitudeLoss()) {
 		return QuadchuteReason::TransitionAltitudeLoss;
+	}
+
+	if (isFrontTransitionAltitudeGain()) {
+		return QuadchuteReason::TransitionAltitudeGain;
 	}
 
 	if (isPitchExceeded()) {

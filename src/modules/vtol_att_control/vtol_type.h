@@ -90,6 +90,7 @@ enum class QuadchuteReason {
 	MinimumAltBreached,
 	UncommandedDescent,
 	TransitionAltitudeLoss,
+	TransitionAltitudeGain,
 	MaximumPitchExceeded,
 	MaximumRollExceeded,
 	MaximumPitchExceededLookahead,
@@ -178,6 +179,13 @@ public:
 	 * @return true if error larger than threshold
 	 */
 	bool isFrontTransitionAltitudeLoss();
+
+	/**
+	 * @brief Indicates if the vehicle climbed more than VT_QC_T_ALT_GAIN above the start of the front transition, while in transition.
+	 *
+	 * @return true if the altitude gain is above the threshold
+	 */
+	bool isFrontTransitionAltitudeGain();
 
 	/**
 	 *  @brief Indicates if the absolute value of the vehicle pitch angle exceeds the threshold defined by VT_FW_QC_P
@@ -346,6 +354,7 @@ protected:
 					(ParamInt<px4::params::VT_FW_QC_P>) _param_vt_fw_qc_p,
 					(ParamInt<px4::params::VT_FW_QC_R>) _param_vt_fw_qc_r,
 					(ParamFloat<px4::params::VT_QC_T_ALT_LOSS>) _param_vt_qc_t_alt_loss,
+					(ParamFloat<px4::params::VT_QC_T_ALT_GAIN>) _param_vt_qc_t_alt_gain,
 					(ParamInt<px4::params::VT_FW_QC_HMAX>) _param_quadchute_max_height,
 					(ParamFloat<px4::params::VT_F_TR_OL_TM>) _param_vt_f_tr_ol_tm,
 					(ParamFloat<px4::params::VT_TRANS_MIN_TM>) _param_vt_trans_min_tm,
