@@ -604,6 +604,32 @@ void EstimatorChecks::checkEstimatorStatusFlags(const Context &context, Report &
 				mavlink_log_critical(reporter.mavlink_log_pub(), "GNSS heading not reliable - Land now!\t");
 			}
 		}
+
+		// Require GNSS heading before takeoff if the EKF is configured to use it, in the modes that
+		// require a global position (not in manual, acro etc.)
+		static constexpr int32_t EKF2_GPS_CTRL_YAW = 1 << 3;
+		int32_t param_ekf2_gps_ctrl = 0;
+		param_get(param_find_no_notification("EKF2_GPS_CTRL"), &param_ekf2_gps_ctrl);
+
+		if (!context.isArmed() && (param_ekf2_gps_ctrl & EKF2_GPS_CTRL_YAW) && !estimator_status_flags.cs_gps_yaw) {
+			/* EVENT
+			 * @description
+			 * The estimator is not using GNSS (dual antenna) heading. Check that both GNSS receivers have
+			 * a fix and that the moving base rover is in rover mode, or reboot.
+			 *
+			 * <profile name="dev">
+			 * This check is enabled by dual antenna heading fusion in <param>EKF2_GPS_CTRL</param>.
+			 * </profile>
+			 */
+			reporter.armingCheckFailure((NavModes)reporter.failsafeFlags().mode_req_global_position,
+						    health_component_t::gps,
+						    events::ID("check_estimator_gnss_heading_missing"),
+						    events::Log::Error, "GNSS heading not available");
+
+			if (reporter.mavlink_log_pub()) {
+				mavlink_log_critical(reporter.mavlink_log_pub(), "Preflight Fail: GNSS heading not available");
+			}
+		}
 	}
 
 	const hrt_abstime now = hrt_absolute_time();
