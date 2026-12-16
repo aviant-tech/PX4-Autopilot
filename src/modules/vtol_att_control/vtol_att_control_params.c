@@ -228,13 +228,15 @@ PARAM_DEFINE_FLOAT(VT_QC_ALT_LOSS, 0.0f);
 PARAM_DEFINE_FLOAT(VT_QC_T_ALT_LOSS, 20.0f);
 
 /**
- * Quad-chute transition altitude gain threshold
+ * Quad-chute transition altitude overshoot threshold
  *
- * Altitude gain threshold for quad-chute triggering during VTOL transition to fixed-wing flight
+ * Altitude overshoot threshold for quad-chute triggering during VTOL transition to fixed-wing flight
  * in altitude-controlled flight modes.
- * Active only during the transition, not after it completes.
- * If the current altitude is more than this value above the altitude at the beginning of the
- * transition, it will instantly switch back to MC mode and execute behavior defined in COM_QC_ACT.
+ * Active during the transition and until 5s after completing it, while TECS is running
+ * (in practice after the transition, since TECS does not run during it).
+ * If the current altitude is more than this value above the TECS altitude setpoint,
+ * it will instantly switch back to MC mode and execute behavior defined in COM_QC_ACT.
+ * Commanded climbs do not count, since the setpoint is above the vehicle.
  *
  * Set to 0 to disable this threshold.
  *

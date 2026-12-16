@@ -246,7 +246,7 @@ VtolAttitudeControl::quadchute(QuadchuteReason reason)
 
 		case QuadchuteReason::TransitionAltitudeGain:
 			events::send(events::ID("vtol_att_ctrl_quadchute_trans_alt_gain"), events::Log::Critical,
-				     "Quad-chute triggered due to gain of altitude during transition");
+				     "Quad-chute triggered due to altitude overshoot during transition");
 			break;
 
 		case QuadchuteReason::MaximumPitchExceeded:

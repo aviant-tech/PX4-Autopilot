@@ -181,9 +181,10 @@ public:
 	bool isFrontTransitionAltitudeLoss();
 
 	/**
-	 * @brief Indicates if the vehicle climbed more than VT_QC_T_ALT_GAIN above the start of the front transition, while in transition.
+	 * @brief Indicates if the vehicle is more than VT_QC_T_ALT_GAIN above the TECS altitude setpoint
+	 * during the front transition or up to 5 s after it, while TECS is running.
 	 *
-	 * @return true if the altitude gain is above the threshold
+	 * @return true if the altitude overshoot is above the threshold
 	 */
 	bool isFrontTransitionAltitudeGain();
 

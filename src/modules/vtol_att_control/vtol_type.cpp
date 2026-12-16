@@ -320,11 +320,17 @@ bool VtolType::isFrontTransitionAltitudeLoss()
 
 bool VtolType::isFrontTransitionAltitudeGain()
 {
-	if (_param_vt_qc_t_alt_gain.get() > FLT_EPSILON && _local_pos->z_valid
-	    && _v_control_mode->flag_control_altitude_enabled
-	    && _common_vtol_mode == mode::TRANSITION_TO_FW) {
+	const float current_altitude = -_local_pos->z + _local_pos->ref_alt;
 
-		return _local_position_z_start_of_transition - _local_pos->z > _param_vt_qc_t_alt_gain.get();
+	if (_param_vt_qc_t_alt_gain.get() > FLT_EPSILON && _local_pos->z_valid && _local_pos->z_global
+	    && _v_control_mode->flag_control_altitude_enabled
+	    && (_common_vtol_mode == mode::TRANSITION_TO_FW || hrt_elapsed_time(&_trans_finished_ts) < 5_s)
+	    && PX4_ISFINITE(_tecs_status->altitude_sp)
+	    && hrt_elapsed_time(&_tecs_status->timestamp) < 1_s) {
+
+		// altitude_sp, not altitude_reference: TECS resets the reference to the current altitude
+		// when it starts after the transition, which hides the overshoot
+		return current_altitude - _tecs_status->altitude_sp > _param_vt_qc_t_alt_gain.get();
 	}
 
 	return false;
