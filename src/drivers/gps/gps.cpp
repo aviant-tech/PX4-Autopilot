@@ -1287,11 +1287,6 @@ void
 GPS::schedule_reset(GPSRestartType restart_type)
 {
 	_scheduled_reset.store((int)restart_type);
-
-	if (_instance == Instance::Main && _secondary_instance.load()) {
-		GPS *secondary_instance = _secondary_instance.load();
-		secondary_instance->schedule_reset(restart_type);
-	}
 }
 
 void
@@ -1432,19 +1427,44 @@ GPS::custom_command(int argc, char *argv[])
 
 	bool res = false;
 
-	if (argc == 2 && !strcmp(argv[0], "reset")) {
+	// gps reset <type> [index]: index 0 = main, 1 = secondary, default both
+	if ((argc == 2 || argc == 3) && !strcmp(argv[0], "reset")) {
+		bool reset_main = true;
+		bool reset_secondary = true;
+
+		if (argc == 3) {
+			reset_main = !strcmp(argv[2], "0");
+			reset_secondary = !strcmp(argv[2], "1");
+		}
+
+		GPS *secondary_instance = _secondary_instance.load();
+
+		if (!secondary_instance) {
+			reset_secondary = false;
+		}
+
+		GPSRestartType restart_type = GPSRestartType::None;
 
 		if (!strcmp(argv[1], "hot")) {
-			res = true;
-			_instance->schedule_reset(GPSRestartType::Hot);
+			restart_type = GPSRestartType::Hot;
 
 		} else if (!strcmp(argv[1], "cold")) {
-			res = true;
-			_instance->schedule_reset(GPSRestartType::Cold);
+			restart_type = GPSRestartType::Cold;
 
 		} else if (!strcmp(argv[1], "warm")) {
-			res = true;
-			_instance->schedule_reset(GPSRestartType::Warm);
+			restart_type = GPSRestartType::Warm;
+		}
+
+		if (restart_type != GPSRestartType::None) {
+			if (reset_main) {
+				_instance->schedule_reset(restart_type);
+				res = true;
+			}
+
+			if (reset_secondary) {
+				secondary_instance->schedule_reset(restart_type);
+				res = true;
+			}
 		}
 	}
 
@@ -1499,6 +1519,7 @@ $ gps reset warm
 	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 	PRINT_MODULE_USAGE_COMMAND_DESCR("reset", "Reset GPS device");
 	PRINT_MODULE_USAGE_ARG("cold|warm|hot", "Specify reset type", false);
+	PRINT_MODULE_USAGE_ARG("0|1", "Reset only the main (0) or secondary (1) GPS (default: both)", true);
 
 	return 0;
 }
