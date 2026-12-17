@@ -66,6 +66,7 @@ struct airspeed_validator_update_data {
 	float vel_test_ratio;
 	float mag_test_ratio;
 	bool in_fixed_wing_flight;
+	bool in_hover;
 };
 
 class AirspeedValidator
@@ -104,6 +105,7 @@ public:
 	void set_wind_estimator_beta_gate(uint8_t gate_size) { _wind_estimator.set_beta_gate(gate_size); }
 
 	// setters for failure detection tuning parameters
+	void set_hover_check(float airspeed_max, float groundspeed_max) { _hover_airspeed_max = airspeed_max; _hover_groundspeed_max = groundspeed_max; }
 	void set_tas_innov_threshold(float tas_innov_threshold) { _tas_innov_threshold = tas_innov_threshold; }
 	void set_tas_innov_integ_threshold(float tas_innov_integ_threshold) { _tas_innov_integ_threshold = tas_innov_integ_threshold; }
 	void set_checks_fail_delay(float checks_fail_delay) { _checks_fail_delay = checks_fail_delay; }
@@ -154,6 +156,14 @@ private:
 	float		_aspd_innov_integ_state{0.0f};	///< integral of excess normalised airspeed innovation (sec)
 	static constexpr uint64_t TAS_INNOV_FAIL_DELAY{1_s};	///< time required for innovation levels to pass or fail (usec)
 	uint64_t	_time_wind_estimator_initialized{0};		///< time last time wind estimator was initialized (uSec)
+
+	// hover check
+	static constexpr float HOVER_FILTER_TIME{3.f};		///< low-pass time constant of the hover airspeed (s), filters the pitot noise
+	static constexpr float FILTER_DT_MAX{0.2f};		///< longest filter step, a filter holds while its check pauses (s)
+	float _hover_airspeed_max{NAN};				///< filtered hover airspeed that fails the check (m/s), NAN disables
+	float _hover_groundspeed_max{NAN};			///< groundspeed below which the vehicle hovers (m/s)
+	float _hover_airspeed{0.f};				///< low-passed TAS while the hover check runs (m/s)
+	uint64_t _time_last_hover_check{0};			///< last time the hover check ran (uSec)
 
 	// states of load factor check
 	bool _load_factor_check_failed{false}; ///< load_factor check has detected failure

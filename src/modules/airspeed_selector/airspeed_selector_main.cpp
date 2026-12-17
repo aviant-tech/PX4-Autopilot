@@ -98,6 +98,8 @@ private:
 	void Run() override;
 
 	static constexpr int MAX_NUM_AIRSPEED_SENSORS = 3; /**< Support max 3 airspeed sensors */
+	static constexpr float HOVER_AIRSPEED_MAX_MIN{20.f}; /**< lowest hover check airspeed limit, above the hover wind of real flights (m/s) */
+	static constexpr float HOVER_GROUNDSPEED_CRUISE_FRACTION{0.5f}; /**< hover check groundspeed limit as a fraction of MPC_XY_CRUISE */
 	enum airspeed_index {
 		DISABLED_INDEX = -1,
 		GROUND_MINUS_WIND_INDEX,
@@ -355,6 +357,8 @@ AirspeedModule::Run()
 		input_data.accel_z = _accel.xyz[2];
 		input_data.vel_test_ratio = _estimator_status.vel_test_ratio;
 		input_data.mag_test_ratio = _estimator_status.mag_test_ratio;
+		input_data.in_hover = !_vehicle_land_detected.landed && !_vehicle_status.in_transition_mode
+				      && (_vehicle_status.vehicle_type == vehicle_status_s::VEHICLE_TYPE_ROTARY_WING);
 
 		// iterate through all airspeed sensors, poll new data from them and update their validators
 		for (int i = 0; i < _number_of_airspeed_sensors; i++) {
@@ -453,7 +457,22 @@ void AirspeedModule::update_params()
 	_wind_estimator_sideslip.set_tas_gate(_param_west_tas_gate.get());
 	_wind_estimator_sideslip.set_beta_gate(_param_west_beta_gate.get());
 
+	// hover check: the filtered airspeed must stay below the front transition airspeed (at least HOVER_AIRSPEED_MAX_MIN)
+	// while the groundspeed is below half the MC cruise speed. A vehicle without these parameters has no hover check.
+	float hover_airspeed_max = NAN;
+	float hover_groundspeed_max = NAN;
+	const param_t param_vt_arsp_trans = param_find_no_notification("VT_ARSP_TRANS");
+	const param_t param_mpc_xy_cruise = param_find_no_notification("MPC_XY_CRUISE");
+
+	if ((param_vt_arsp_trans != PARAM_INVALID) && (param_mpc_xy_cruise != PARAM_INVALID)) {
+		param_get(param_vt_arsp_trans, &hover_airspeed_max);
+		hover_airspeed_max = math::max(hover_airspeed_max, HOVER_AIRSPEED_MAX_MIN);
+		param_get(param_mpc_xy_cruise, &hover_groundspeed_max);
+		hover_groundspeed_max *= HOVER_GROUNDSPEED_CRUISE_FRACTION;
+	}
+
 	for (int i = 0; i < MAX_NUM_AIRSPEED_SENSORS; i++) {
+		_airspeed_validator[i].set_hover_check(hover_airspeed_max, hover_groundspeed_max);
 		_airspeed_validator[i].set_wind_estimator_wind_process_noise_spectral_density(_param_aspd_wind_nsd.get());
 		_airspeed_validator[i].set_wind_estimator_tas_scale_process_noise_spectral_density(_param_aspd_scale_nsd.get());
 		_airspeed_validator[i].set_wind_estimator_tas_noise(_param_west_tas_noise.get());
