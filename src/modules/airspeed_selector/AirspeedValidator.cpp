@@ -73,6 +73,7 @@ AirspeedValidator::update_airspeed_validator(const airspeed_validator_update_dat
 		_hover_airspeed += dt / (HOVER_FILTER_TIME + dt) * (_TAS - _hover_airspeed);
 
 		if (_hover_airspeed > _hover_airspeed_max) {
+			_hover_check_failed = true;
 			reset_airspeed_to_invalid(input_data.timestamp);
 		}
 	}

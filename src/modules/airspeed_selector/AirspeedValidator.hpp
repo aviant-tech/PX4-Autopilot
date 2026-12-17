@@ -86,6 +86,22 @@ public:
 	float get_CAS() { return _CAS; }
 	float get_TAS() { return _TAS; }
 	bool get_airspeed_valid() { return _airspeed_valid; }
+	// checks that currently fail, as bits, to log which check declared the airspeed invalid
+	enum FailedCheck : uint8_t {
+		FAILED_CHECK_DATA_STUCK = 1 << 0,
+		FAILED_CHECK_INNOVATION = 1 << 1,
+		FAILED_CHECK_LOAD_FACTOR = 1 << 2,
+		FAILED_CHECK_LIFT = 1 << 3,
+		FAILED_CHECK_HOVER = 1 << 4,
+	};
+	uint8_t get_failed_checks() const
+	{
+		return (_data_stuck_test_failed ? FAILED_CHECK_DATA_STUCK : 0)
+		       | (_innovations_check_failed ? FAILED_CHECK_INNOVATION : 0)
+		       | (_load_factor_check_failed ? FAILED_CHECK_LOAD_FACTOR : 0)
+		       | (_lift_check_failed ? FAILED_CHECK_LIFT : 0)
+		       | (_hover_check_failed ? FAILED_CHECK_HOVER : 0);
+	}
 	float get_CAS_scale_validated() {return _CAS_scale_validated;}
 
 	airspeed_wind_s get_wind_estimator_states(uint64_t timestamp);
@@ -168,6 +184,7 @@ private:
 	float _hover_groundspeed_max{NAN};			///< groundspeed below which the vehicle hovers (m/s)
 	float _hover_airspeed{0.f};				///< low-passed TAS while the hover check runs (m/s)
 	uint64_t _time_last_hover_check{0};			///< last time the hover check ran (uSec)
+	bool _hover_check_failed{false};
 
 	// states of load factor check
 	bool _load_factor_check_failed{false}; ///< load_factor check has detected failure
