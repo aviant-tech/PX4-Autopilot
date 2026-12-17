@@ -625,10 +625,6 @@ void EstimatorChecks::checkEstimatorStatusFlags(const Context &context, Report &
 						    health_component_t::gps,
 						    events::ID("check_estimator_gnss_heading_missing"),
 						    events::Log::Error, "GNSS heading not available");
-
-			if (reporter.mavlink_log_pub()) {
-				mavlink_log_critical(reporter.mavlink_log_pub(), "Preflight Fail: GNSS heading not available");
-			}
 		}
 	}
 
