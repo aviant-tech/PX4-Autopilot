@@ -235,7 +235,7 @@ void LoggedTopics::add_default_topics()
 	add_topic_multi("sensor_baro", SLOW, 4);
 	add_topic_multi("sensor_gps", AUTO, 2);  // 5 Hz
 	add_topic_multi("sensor_gnss_relative", AUTO, 1);  // 5 Hz
-	add_topic_multi("sensor_gnss_receiver", AUTO, 2);  // 1 Hz, receiver health
+	add_topic_multi("sensor_gnss_receiver", AUTO, 2);  // 0.2 Hz, receiver health
 	add_topic_multi("sensor_gyro", SLOW, 4);
 	add_topic_multi("sensor_mag", SLOW, 4);
 	add_optional_topic_multi("sensor_optical_flow", SLOW, 2);
