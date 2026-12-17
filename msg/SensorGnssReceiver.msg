@@ -1,6 +1,6 @@
 # GNSS receiver health and diagnostics
 #
-# Decoded from u-blox UBX messages and published by the `gps` driver once per UBX-MON-SYS (1 Hz).
+# Decoded from u-blox UBX messages and published by the `gps` driver once per UBX-MON-SYS (every 5 s at the 5 Hz heading rate).
 # time_since_reset holds the latest NAV-STATUS value. See the ZED-F9P Integration manual (UBX-18010802)
 # for the messages, and the u-blox Interface Description for the field definitions.
 
