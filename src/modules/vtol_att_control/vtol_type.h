@@ -83,6 +83,13 @@ enum class VtFwDifthrEnBits : int32_t {
 	PITCH_BIT = (1 << 2),
 };
 
+// COM_ASPD_FS_ACT values
+enum class AirspeedFailsafeAction : int32_t {
+	Disabled = -1,
+	Warning = 0,
+	Quadchute = 1,
+};
+
 enum class QuadchuteReason {
 	None = 0,
 	TransitionTimeout,
@@ -94,6 +101,7 @@ enum class QuadchuteReason {
 	MaximumRollExceeded,
 	MaximumPitchExceededLookahead,
 	MaximumRollExceededLookahead,
+	AirspeedInvalid,
 };
 
 class VtolAttitudeControl;
@@ -202,6 +210,13 @@ public:
 	 * @return     true if exeeded
 	 */
 	bool isFrontTransitionTimeout();
+
+	/**
+	 *  @brief True when COM_ASPD_FS_ACT is quadchute and the airspeed is invalid in fixed-wing flight or in the front transition
+	 *
+	 * @return     true if invalid
+	 */
+	bool isAirspeedInvalid();
 
 	/**
 	 *  @brief Special handling of QuadchuteReason::ReasonExternal
@@ -347,6 +362,7 @@ protected:
 					(ParamInt<px4::params::VT_FW_QC_R>) _param_vt_fw_qc_r,
 					(ParamFloat<px4::params::VT_QC_T_ALT_LOSS>) _param_vt_qc_t_alt_loss,
 					(ParamFloat<px4::params::VT_QC_ALT_LA_T>) _param_vt_qc_alt_la_t,
+					(ParamInt<px4::params::COM_ASPD_FS_ACT>) _param_com_aspd_fs_act,
 					(ParamInt<px4::params::VT_FW_QC_HMAX>) _param_quadchute_max_height,
 					(ParamFloat<px4::params::VT_F_TR_OL_TM>) _param_vt_f_tr_ol_tm,
 					(ParamFloat<px4::params::VT_TRANS_MIN_TM>) _param_vt_trans_min_tm,

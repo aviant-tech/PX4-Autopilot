@@ -264,6 +264,11 @@ VtolAttitudeControl::quadchute(QuadchuteReason reason)
 				     "Quad-chute triggered due to maximum roll angle exceeded (lookahead)");
 			break;
 
+		case QuadchuteReason::AirspeedInvalid:
+			events::send(events::ID("vtol_att_ctrl_quadchute_aspd_invalid"), events::Log::Critical,
+				     "Quad-chute triggered due to invalid airspeed");
+			break;
+
 		case QuadchuteReason::None:
 			// should never get in here
 			return;
