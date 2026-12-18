@@ -18,6 +18,9 @@ float32 tas_scale_validated	# Estimated true airspeed scale factor after validat
 float32 beta_innov 		# Sideslip measurement innovation
 float32 beta_innov_var 		# Sideslip measurement innovation variance
 
+float32 lift_airspeed		# Airspeed the wing's lift needs, CAS (m/s), NAN outside fixed-wing flight or when the lift check is off
+float32 angle_of_attack		# Angle of attack the lift check uses (rad), NAN outside fixed-wing flight or when the lift check is off
+
 uint8 source			# source of wind estimate
 
 uint8 SOURCE_AS_BETA_ONLY = 0	# wind estimate only based on synthetic sideslip fusion

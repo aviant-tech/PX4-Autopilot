@@ -403,6 +403,14 @@ bool VtolType::isFrontTransitionTimeout()
 	return false;
 }
 
+bool VtolType::isAirspeedInvalid()
+{
+	// index <= 0 means the airspeed selector has dropped the sensor
+	return (AirspeedFailsafeAction(_param_com_aspd_fs_act.get()) == AirspeedFailsafeAction::Quadchute)
+	       && ((_common_vtol_mode == mode::FIXED_WING) || (_common_vtol_mode == mode::TRANSITION_TO_FW))
+	       && (_airspeed_validated->selected_airspeed_index <= 0);
+}
+
 QuadchuteReason VtolType::getQuadchuteReason()
 {
 	if (isMinAltBreached()) {
@@ -435,6 +443,10 @@ QuadchuteReason VtolType::getQuadchuteReason()
 
 	if (isFrontTransitionTimeout()) {
 		return QuadchuteReason::TransitionTimeout;
+	}
+
+	if (isAirspeedInvalid()) {
+		return QuadchuteReason::AirspeedInvalid;
 	}
 
 	return QuadchuteReason::None;
