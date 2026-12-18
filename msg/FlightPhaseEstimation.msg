@@ -1,6 +1,7 @@
 uint64 timestamp               # time since system start (microseconds)
 
 uint8 flight_phase 		# Estimate of current flight phase
+bool straight_and_level		# Measured fixed-wing flight with roll below 15 deg and vertical speed below 1 m/s
 
 uint8 FLIGHT_PHASE_UNKNOWN = 0  # vehicle flight phase is unknown
 uint8 FLIGHT_PHASE_LEVEL = 1	# Vehicle is in level flight

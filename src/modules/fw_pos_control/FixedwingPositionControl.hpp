@@ -169,6 +169,10 @@ static constexpr float POST_TOUCHDOWN_CLAMP_TIME = 0.5f;
 // [m/s] maximum reference altitude rate threshhold
 static constexpr float MAX_ALT_REF_RATE_FOR_LEVEL_FLIGHT = 0.1f;
 
+// Straight and level flight: largest roll angle [rad] and largest vertical speed [m/s]
+static constexpr float STRAIGHT_AND_LEVEL_ROLL_MAX = math::radians(15.f);
+static constexpr float STRAIGHT_AND_LEVEL_VZ_MAX = 1.f;
+
 // [s] Timeout that has to pass in roll-constraining failsafe before warning is triggered
 static constexpr uint64_t ROLL_WARNING_TIMEOUT = 2_s;
 
