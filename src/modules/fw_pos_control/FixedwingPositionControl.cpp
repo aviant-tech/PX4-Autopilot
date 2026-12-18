@@ -317,6 +317,11 @@ FixedwingPositionControl::vehicle_attitude_poll()
 		_pitch = euler_angles(1);
 		_yaw = euler_angles(2);
 
+		_flight_phase_estimation_pub.get().straight_and_level = !_landed && !_vehicle_status.in_transition_mode
+				&& (_vehicle_status.vehicle_type == vehicle_status_s::VEHICLE_TYPE_FIXED_WING)
+				&& (fabsf(euler_angles(0)) < STRAIGHT_AND_LEVEL_ROLL_MAX)
+				&& (fabsf(_local_pos.vz) < STRAIGHT_AND_LEVEL_VZ_MAX);
+
 		Vector3f body_acceleration = R.transpose() * Vector3f{_local_pos.ax, _local_pos.ay, _local_pos.az};
 		_body_acceleration_x = body_acceleration(0);
 

@@ -239,3 +239,30 @@ PARAM_DEFINE_INT32(ASPD_FS_T_START, -1);
  * @group Airspeed Validator
  */
 PARAM_DEFINE_FLOAT(ASPD_WERR_THR, 0.55f);
+
+/**
+ * Pusher check, pusher command limit
+ *
+ * A pitot that reads too low makes the vehicle fly faster than it shows, so the pusher command stays high.
+ * The check warns "Pusher is unusually high, check the pitot tube" when the 1 s mean of the TECS throttle setpoint stays at or above this value for ASPD_PSH_TIME in level fixed-wing flight.
+ * Level flight is the straight_and_level flag of flight_phase_estimation. Turns, climbs and descents pause the timer. A level second below the limit resets it.
+ * The check only warns, it does not trigger a failsafe. 0 disables the check.
+ *
+ * @min 0
+ * @max 1
+ * @decimal 2
+ * @group Airspeed Validator
+ */
+PARAM_DEFINE_FLOAT(ASPD_PSH_THR, 0.f);
+
+/**
+ * Pusher check, time
+ *
+ * Level flight time with the pusher command at or above ASPD_PSH_THR before the warning.
+ *
+ * @unit s
+ * @min 1
+ * @max 300
+ * @group Airspeed Validator
+ */
+PARAM_DEFINE_INT32(ASPD_PSH_TIME, 20);
