@@ -55,6 +55,8 @@
 #include <uORB/topics/mavlink_log.h>
 #include <uORB/topics/parameter_update.h>
 #include <uORB/topics/position_setpoint.h>
+#include <uORB/topics/flight_phase_estimation.h>
+#include <uORB/topics/tecs_status.h>
 #include <uORB/Publication.hpp>
 #include <uORB/PublicationMulti.hpp>
 #include <uORB/topics/vehicle_acceleration.h>
@@ -98,6 +100,10 @@ private:
 	void Run() override;
 
 	static constexpr int MAX_NUM_AIRSPEED_SENSORS = 3; /**< Support max 3 airspeed sensors */
+
+	// pusher check: a pitot that reads too low makes TECS fly faster, so the pusher command stays high in level flight
+	static constexpr int PUSHER_CHECK_SAMPLES{static_cast<int>(1_s / SCHEDULE_INTERVAL)};	/**< level samples in one 1 s mean */
+
 	enum airspeed_index {
 		DISABLED_INDEX = -1,
 		GROUND_MINUS_WIND_INDEX,
@@ -122,6 +128,8 @@ private:
 	uORB::Subscription _vehicle_status_sub{ORB_ID(vehicle_status)};
 	uORB::Subscription _vtol_vehicle_status_sub{ORB_ID(vtol_vehicle_status)};
 	uORB::Subscription _position_setpoint_sub{ORB_ID(position_setpoint)};
+	uORB::Subscription _tecs_status_sub{ORB_ID(tecs_status)};
+	uORB::SubscriptionData<flight_phase_estimation_s> _flight_phase_estimation_sub{ORB_ID(flight_phase_estimation)};
 	uORB::SubscriptionMultiArray<airspeed_s, MAX_NUM_AIRSPEED_SENSORS> _airspeed_subs{ORB_ID::airspeed};
 
 
@@ -148,6 +156,10 @@ private:
 	bool _initialized{false}; /**< module initialized*/
 	bool _vehicle_local_position_valid{false}; /**< local position (from GPS) valid */
 	bool _in_takeoff_situation{true}; /**< in takeoff situation (defined as not yet stall speed reached) */
+
+	float _pusher_sum{0.f};				/**< sum of the pusher commands in the current 1 s mean */
+	int _pusher_samples{0};				/**< number of samples in the current 1 s mean */
+	int _pusher_high_time{0};			/**< level flight time with a high pusher command (s) */
 	float _ground_minus_wind_TAS{NAN}; /**< true airspeed from groundspeed minus windspeed */
 	float _ground_minus_wind_CAS{NAN}; /**< calibrated airspeed from groundspeed minus windspeed */
 	bool _armed_prev{false};
@@ -186,7 +198,9 @@ private:
 		(ParamInt<px4::params::ASPD_FS_T_START>) _checks_clear_delay, /**<  delay to declare airspeed valid again */
 
 		(ParamFloat<px4::params::FW_AIRSPD_STALL>) _param_fw_airspd_stall,
-		(ParamFloat<px4::params::ASPD_WERR_THR>) _param_wind_sigma_max_synth_tas
+		(ParamFloat<px4::params::ASPD_WERR_THR>) _param_wind_sigma_max_synth_tas,
+		(ParamFloat<px4::params::ASPD_PSH_THR>) _param_aspd_psh_thr,
+		(ParamInt<px4::params::ASPD_PSH_TIME>) _param_aspd_psh_time
 	)
 
 	void 		init(); 	/**< initialization of the airspeed validator instances */
@@ -196,6 +210,7 @@ private:
 	void 		update_wind_estimator_sideslip(); /**< update the wind estimator instance only fusing sideslip */
 	void		update_ground_minus_wind_airspeed(); /**< update airspeed estimate based on groundspeed minus windspeed */
 	void 		select_airspeed_and_publish(); /**< select airspeed sensor (or groundspeed-windspeed) */
+	void		check_pusher(); /**< warn when the pusher command stays high in level fixed-wing flight */
 
 };
 
@@ -428,6 +443,7 @@ AirspeedModule::Run()
 	}
 
 	select_airspeed_and_publish();
+	check_pusher();
 
 	_armed_prev = armed;
 
@@ -519,6 +535,46 @@ void AirspeedModule::poll_topics()
 					&& (_vehicle_local_position.timestamp > 0)
 					&& _vehicle_local_position.v_xy_valid
 					&& !_vehicle_local_position.dead_reckoning;
+}
+
+void AirspeedModule::check_pusher()
+{
+	const bool in_fixed_wing_flight = !_vehicle_land_detected.landed && !_vehicle_status.in_transition_mode
+					  && (_vehicle_status.vehicle_type == vehicle_status_s::VEHICLE_TYPE_FIXED_WING);
+
+	if (!in_fixed_wing_flight || (_param_aspd_psh_thr.get() <= 0.f)) {
+		_pusher_sum = 0.f;
+		_pusher_samples = 0;
+		_pusher_high_time = 0;
+		return;
+	}
+
+	// turns, climbs, descents and flight without TECS pause the check
+	tecs_status_s tecs_status{};
+	_flight_phase_estimation_sub.update();
+
+	if (!_tecs_status_sub.update(&tecs_status) || !_flight_phase_estimation_sub.get().straight_and_level) {
+		return;
+	}
+
+	_pusher_sum += tecs_status.throttle_sp;
+	_pusher_samples++;
+
+	if (_pusher_samples < PUSHER_CHECK_SAMPLES) {
+		return;
+	}
+
+	// a level second below the limit resets the timer
+	const float pusher_mean = _pusher_sum / static_cast<float>(_pusher_samples);
+	_pusher_high_time = (pusher_mean >= _param_aspd_psh_thr.get()) ? (_pusher_high_time + 1) : 0;
+	_pusher_sum = 0.f;
+	_pusher_samples = 0;
+
+	if (_pusher_high_time == _param_aspd_psh_time.get()) {
+		mavlink_log_warning(&_mavlink_log_pub, "Pusher is unusually high, check the pitot tube\t");
+		events::send(events::ID("airspeed_selector_pusher_high"), events::Log::Warning,
+			     "Pusher is unusually high, check the pitot tube");
+	}
 }
 
 void AirspeedModule::update_wind_estimator_sideslip()
